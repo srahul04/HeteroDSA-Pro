@@ -3,131 +3,116 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HeteroDSA-Pro | H&amp;P Ch. 7 Accelerator Workbench</title>
+  <title>HeteroDSA-Pro | Simple AI Chip Energy Lab</title>
   <style>
     :root {
-      --bg: #070b12;
-      --card: #101726;
-      --card-2: #162033;
-      --border: #24324d;
-      --text: #eef4fc;
-      --muted: #8fa3c2;
+      --bg: #080d17;
+      --card: #111827;
+      --card2: #182235;
+      --border: #26344d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
       --gpu: #f59e0b;
       --tpu: #38bdf8;
       --npu: #10b981;
       --ipu: #a78bfa;
-      --danger: #f87171;
-      --ok: #34d399;
+      --red: #f87171;
+      --green: #34d399;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
       --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: radial-gradient(circle at top right, #111d35 0%, var(--bg) 55%);
-      color: var(--text);
-      font-family: var(--sans);
-      min-height: 100vh;
-      padding: 16px 22px 28px;
+      background: linear-gradient(180deg, #0b1220 0%, var(--bg) 100%);
+      color: var(--text); font-family: var(--sans); min-height: 100vh; padding: 16px 20px 30px;
     }
-    .wrap { max-width: 1380px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 
     /* Header */
     header {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 40px; height: 40px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--tpu), var(--ipu));
-      display: grid; place-items: center; font-family: var(--mono); font-weight: 900; color: #06101d; font-size: 14px;
-    }
-    .brand h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
-    .brand p { font-size: 12px; color: var(--muted); }
-    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title h1 { font-size: 20px; font-weight: 800; }
+    .title p { font-size: 13px; color: var(--muted); }
+    .top-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
     .pill {
-      font-size: 11px; font-family: var(--mono); padding: 5px 10px; border-radius: 999px;
-      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+      font-size: 12px; font-family: var(--mono); padding: 5px 11px; border-radius: 999px;
+      background: var(--card2); border: 1px solid var(--border);
     }
-    .pill.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.12); }
-    .pill.warn { color: var(--danger); border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.12); }
+    .pill.ok { color: var(--green); border-color: rgba(52,211,153,0.45); background: rgba(16,185,129,0.12); }
+    .pill.warn { color: var(--red); border-color: rgba(248,113,113,0.45); background: rgba(248,113,113,0.12); }
 
     button {
-      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
-      padding: 7px 13px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s;
+      border: 1px solid var(--border); background: var(--card2); color: var(--text);
+      padding: 8px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
     button:hover { border-color: var(--tpu); }
     button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; color: #fff; }
-    button.nav-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--tpu); color: var(--tpu); }
+    button.tab.active { background: rgba(56,189,248,0.18); border-color: var(--tpu); color: var(--tpu); }
 
-    /* Compact Control Bar */
-    .controls {
-      display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 14px; align-items: center;
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px;
+    /* Plain-English Banner */
+    .banner {
+      background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.35);
+      border-radius: 12px; padding: 12px 16px; font-size: 13.5px; line-height: 1.5;
     }
-    .ctrl { display: flex; flex-direction: column; gap: 4px; }
-    .ctrl-top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); font-weight: 600; }
-    .ctrl-top span { color: var(--tpu); font-family: var(--mono); font-weight: 700; }
+    .banner strong { color: var(--tpu); }
+
+    /* 4 Simple Sliders */
+    .sliders {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 18px;
+      display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 14px; align-items: center;
+    }
+    .s-box { display: flex; flex-direction: column; gap: 3px; }
+    .s-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+    .s-head span { color: var(--tpu); font-family: var(--mono); }
+    .s-help { font-size: 11px; color: var(--muted); }
     input[type="range"] { width: 100%; accent-color: var(--tpu); cursor: pointer; }
 
-    /* Massive KPI Strip */
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    /* 3 Big Numbers */
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .kpi {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
-      position: relative; overflow: hidden;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
     }
-    .kpi::after {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-      background: linear-gradient(90deg, var(--tpu), var(--ipu));
-    }
-    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
-    .kpi-val { font-size: 32px; font-weight: 900; font-family: var(--mono); margin: 4px 0 2px; letter-spacing: -0.03em; }
-    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .kpi-lbl { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-num { font-size: 34px; font-weight: 900; font-family: var(--mono); margin: 4px 0; }
+    .kpi-desc { font-size: 12.5px; color: var(--muted); }
 
-    /* Winner Cards */
-    .winners { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .wcard {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
-      border-left: 4px solid var(--tpu); display: flex; flex-direction: column; gap: 6px;
+    /* 4 Task Cards */
+    .tasks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .task-card {
+      background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: 14px 16px;
+      cursor: pointer; transition: 0.15s; display: flex; flex-direction: column; gap: 6px;
     }
-    .wcard.npu { border-left-color: var(--npu); }
-    .wcard.tpu { border-left-color: var(--tpu); }
-    .wcard-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .wcard-title { font-size: 13px; font-weight: 700; }
-    .tag {
-      font-size: 10.5px; font-family: var(--mono); font-weight: 700; padding: 2px 8px; border-radius: 5px;
-    }
-    .tag.tpu { background: rgba(56, 189, 248, 0.16); color: var(--tpu); }
-    .tag.npu { background: rgba(16, 185, 129, 0.16); color: var(--npu); }
-    .wcard-big { font-size: 22px; font-weight: 800; font-family: var(--mono); }
-    .wcard-meta { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; }
+    .task-card:hover { border-color: var(--tpu); transform: translateY(-1px); }
+    .task-card.selected { border-color: var(--tpu); background: #142038; }
+    .task-top { display: flex; justify-content: space-between; align-items: center; }
+    .task-name { font-size: 14px; font-weight: 800; }
+    .badge { font-size: 11px; font-family: var(--mono); font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+    .badge.tpu { background: rgba(56,189,248,0.18); color: var(--tpu); }
+    .badge.npu { background: rgba(16,185,129,0.18); color: var(--npu); }
+    .task-save { font-size: 22px; font-weight: 900; font-family: var(--mono); color: var(--green); }
+    .task-why { font-size: 12px; color: var(--muted); }
 
-    /* Visual Charts Grid */
-    .charts { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+    /* 2 Big Charts */
+    .charts { display: grid; grid-template-columns: 1fr 1.15fr; gap: 14px; }
     .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
       display: flex; flex-direction: column; gap: 10px;
     }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .panel-head h2 { font-size: 15px; font-weight: 700; }
-    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+    .panel h2 { font-size: 15px; font-weight: 800; }
+    .panel-sub { font-size: 12px; color: var(--muted); }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
     svg.chart { width: 100%; height: auto; display: block; }
 
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-    .chip {
-      font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--card-2); color: var(--muted); cursor: pointer;
-    }
-    .chip.active { border-color: var(--tpu); color: var(--tpu); background: rgba(56, 189, 248, 0.15); }
-
-    /* View 2: Dataflow & Audit */
+    /* View 2: How Chips Work */
     .view { display: none; flex-direction: column; gap: 14px; }
     .view.active { display: flex; }
-    .arch-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .arch-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    .chip-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .chip-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
       display: flex; flex-direction: column; gap: 10px;
     }
     .mini-grid { display: grid; gap: 3px; width: fit-content; }
@@ -136,165 +121,174 @@
       display: grid; place-items: center;
     }
     .cell.on { background: var(--tpu); color: #051320; font-weight: 800; }
-    .cell.off { background: #1c273b; color: #526583; }
+    .cell.off { background: #1d293f; color: #64748b; }
     .cell.nz { background: var(--npu); color: #042016; font-weight: 800; }
-    .cell.z { background: #131b2b; border: 1px dashed #334155; color: #526583; }
+    .cell.z { background: #121a2a; border: 1px dashed #334155; color: #64748b; }
     .bar-track { height: 10px; background: #0a0f1a; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
 
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    th { background: var(--card-2); color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    th { background: var(--card2); color: var(--muted); font-size: 11px; text-transform: uppercase; }
     td.num { font-family: var(--mono); text-align: right; }
 
     .tooltip {
       position: fixed; pointer-events: none; z-index: 99; display: none;
-      background: #0a101d; border: 1px solid var(--tpu); border-radius: 8px; padding: 9px 12px;
-      font-size: 11.5px; font-family: var(--mono); box-shadow: 0 12px 28px rgba(0,0,0,0.6);
+      background: #09101d; border: 1px solid var(--tpu); border-radius: 8px; padding: 9px 12px;
+      font-size: 12px; font-family: var(--mono); box-shadow: 0 10px 26px rgba(0,0,0,0.6);
     }
 
-    @media (max-width: 1080px) {
-      .controls { grid-template-columns: 1fr 1fr; }
-      .kpis, .winners, .arch-grid { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 1020px) {
+      .sliders { grid-template-columns: 1fr 1fr; }
+      .kpis, .tasks, .chip-grid { grid-template-columns: 1fr 1fr; }
       .charts { grid-template-columns: 1fr; }
     }
-    @media (max-width: 640px) {
-      .controls, .kpis, .winners, .arch-grid { grid-template-columns: 1fr; }
+    @media (max-width: 620px) {
+      .sliders, .kpis, .tasks, .chip-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <!-- Top Header -->
     <header>
-      <div class="brand">
-        <div class="logo">DSA</div>
-        <div>
-          <h1>HeteroDSA-Pro</h1>
-          <p>H&amp;P Ch. 7 Heterogeneous Accelerator Profiler &amp; Roofline Lab</p>
-        </div>
+      <div class="title">
+        <h1>HeteroDSA-Pro</h1>
+        <p>Simple AI Chip Energy &amp; Speed Comparison (Hennessy &amp; Patterson Ch. 7)</p>
       </div>
-      <div class="actions">
-        <span id="device-pill" class="pill">Detecting GPU...</span>
-        <span id="audit-pill" class="pill ok">Audit: 16/16 PASS</span>
-        <button class="nav-btn active" data-view="dash" type="button">Dashboard</button>
-        <button class="nav-btn" data-view="dataflow" type="button">Dataflow &amp; Audit</button>
-        <button id="btn-kernel" class="primary" type="button">Time CUDA Kernels</button>
+      <div class="top-btns">
+        <span id="gpu-pill" class="pill">Checking GPU...</span>
+        <span id="audit-pill" class="pill ok">Math Checks: 16/16 PASS</span>
+        <button class="tab active" data-view="overview" type="button">Overview</button>
+        <button class="tab" data-view="how" type="button">How Chips Work &amp; Table</button>
+        <button id="btn-time" class="primary" type="button">Run GPU Timing</button>
       </div>
     </header>
 
-    <!-- Compact 4-Knob Control Bar -->
-    <section class="controls">
-      <div class="ctrl">
-        <div class="ctrl-top"><label for="dram_read_pj">DRAM Energy</label><span id="v_dram">150 pJ</span></div>
-        <input id="dram_read_pj" type="range" min="20" max="350" step="10" value="150" />
+    <div id="summary-banner" class="banner">
+      Loading simulation...
+    </div>
+
+    <section class="sliders">
+      <div class="s-box">
+        <div class="s-head"><label for="dram_pj">Memory Read Cost</label><span id="lbl_dram">150 pJ</span></div>
+        <input id="dram_pj" type="range" min="20" max="350" step="10" value="150" />
+        <div class="s-help">Energy to fetch 1 number from DRAM</div>
       </div>
-      <div class="ctrl">
-        <div class="ctrl-top"><label for="gnn_sparsity">GNN Sparsity</label><span id="v_sparsity">80%</span></div>
-        <input id="gnn_sparsity" type="range" min="0" max="95" step="5" value="80" />
+      <div class="s-box">
+        <div class="s-head"><label for="gnn_sp">Zeros in Graph (GNN)</label><span id="lbl_sp">80%</span></div>
+        <input id="gnn_sp" type="range" min="0" max="95" step="5" value="80" />
+        <div class="s-help">Higher = NPU skips more wasted math</div>
       </div>
-      <div class="ctrl">
-        <div class="ctrl-top"><label for="hbm_bandwidth_gbps">HBM Bandwidth</label><span id="v_bw">1500 GB/s</span></div>
-        <input id="hbm_bandwidth_gbps" type="range" min="400" max="3600" step="100" value="1500" />
+      <div class="s-box">
+        <div class="s-head"><label for="hbm_bw">Memory Bandwidth</label><span id="lbl_bw">1500 GB/s</span></div>
+        <input id="hbm_bw" type="range" min="400" max="3600" step="100" value="1500" />
+        <div class="s-help">How fast data enters the chip</div>
       </div>
-      <div class="ctrl">
-        <div class="ctrl-top"><label for="peak_throughput_tflops">Peak Compute</label><span id="v_peak">100 TFLOP/s</span></div>
-        <input id="peak_throughput_tflops" type="range" min="20" max="400" step="10" value="100" />
+      <div class="s-box">
+        <div class="s-head"><label for="peak_tf">Chip Compute Speed</label><span id="lbl_pk">100 TFLOP/s</span></div>
+        <input id="peak_tf" type="range" min="20" max="400" step="10" value="100" />
+        <div class="s-help">Max math operations per second</div>
       </div>
       <button id="btn-reset" type="button">Reset</button>
     </section>
 
-    <!-- VIEW 1: COMPACT PRESENTATION DASHBOARD -->
-    <div id="view-dash" class="view active">
+    <!-- VIEW 1: SIMPLE OVERVIEW -->
+    <div id="view-overview" class="view active">
       <div class="kpis" id="kpis"></div>
-      <div class="winners" id="winners"></div>
+
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:700;">
+          CLICK ANY AI TASK BELOW TO INSPECT ITS ENERGY &amp; SPEED:
+        </div>
+        <div class="tasks" id="tasks"></div>
+      </div>
 
       <div class="charts">
         <div class="panel">
-          <div class="panel-head">
-            <h2>Roofline Model (FLOPs/Byte vs. TFLOP/s)</h2>
-            <div class="chips" id="rf-chips"></div>
+          <div>
+            <h2>Total Energy by Chip: <span id="bar-title" style="color:var(--tpu);"></span></h2>
+            <div class="panel-sub">Shorter bar = better! Notice how Red (off-chip DRAM) dominates GPU energy.</div>
           </div>
-          <svg id="roofline-svg" class="chart" viewBox="0 0 680 320"></svg>
+          <svg id="energy-svg" class="chart" viewBox="0 0 540 310"></svg>
           <div class="legend">
-            <span><i class="dot" style="background:var(--gpu)"></i>GPU (SIMT)</span>
-            <span><i class="dot" style="background:var(--tpu)"></i>TPU (Systolic)</span>
-            <span><i class="dot" style="background:var(--npu)"></i>NPU (Zero-Skip)</span>
-            <span><i class="dot" style="background:var(--ipu)"></i>IPU (BSP)</span>
+            <span><i class="dot" style="background:#38bdf8"></i>Math (1 pJ)</span>
+            <span><i class="dot" style="background:#a78bfa"></i>On-Chip SRAM (1 pJ)</span>
+            <span><i class="dot" style="background:#f87171"></i>Off-Chip DRAM (150 pJ)</span>
           </div>
         </div>
 
         <div class="panel">
-          <div class="panel-head">
-            <h2>Energy Breakdown (MAC / SRAM / DRAM)</h2>
-            <div class="chips" id="en-chips"></div>
+          <div>
+            <h2>Speed Limit Chart (Roofline Model)</h2>
+            <div class="panel-sub">Left of red dot = limited by Memory speed. Right of red dot = limited by Compute speed.</div>
           </div>
-          <svg id="energy-svg" class="chart" viewBox="0 0 520 320"></svg>
+          <svg id="roofline-svg" class="chart" viewBox="0 0 620 310"></svg>
           <div class="legend">
-            <span><i class="dot" style="background:#38bdf8"></i>MAC (1 pJ)</span>
-            <span><i class="dot" style="background:#a78bfa"></i>SRAM (1 pJ)</span>
-            <span><i class="dot" style="background:#f87171"></i>DRAM (150 pJ)</span>
+            <span><i class="dot" style="background:var(--gpu)"></i>GPU</span>
+            <span><i class="dot" style="background:var(--tpu)"></i>TPU</span>
+            <span><i class="dot" style="background:var(--npu)"></i>NPU</span>
+            <span><i class="dot" style="background:var(--ipu)"></i>IPU</span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- VIEW 2: DATAFLOW & FORMAL AUDIT -->
-    <div id="view-dataflow" class="view">
-      <div class="panel" style="padding:10px 16px;">
-        <div class="panel-head">
-          <h2>How Each Architecture Executes: <span id="flow-wl-name" style="color:var(--tpu);"></span></h2>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <div class="chips" id="flow-chips"></div>
-            <button id="btn-step" class="primary" type="button">Step Wave</button>
+    <!-- VIEW 2: HOW CHIPS WORK & TABLE -->
+    <div id="view-how" class="view">
+      <div class="panel" style="padding:12px 18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <h2 style="margin:0;">How Each Chip Runs: <span id="how-title" style="color:var(--tpu);"></span></h2>
+            <div class="panel-sub">Click "Step Animation" to see the hardware trick each chip uses to save energy.</div>
           </div>
+          <button id="btn-step" class="primary" type="button">Step Animation</button>
         </div>
       </div>
 
-      <div class="arch-grid">
-        <div class="arch-card" style="border-top:3px solid var(--gpu);">
-          <div class="wcard-top"><strong style="color:var(--gpu);">GPU (Dense SIMT)</strong><span class="pill">L2 Cache</span></div>
-          <div style="font-size:12px;color:var(--muted);">Dense MACs; L2 spills trigger DRAM refills.</div>
+      <div class="chip-grid">
+        <div class="chip-box" style="border-top:4px solid var(--gpu);">
+          <strong style="color:var(--gpu);">1. GPU (Standard Baseline)</strong>
+          <div style="font-size:12px;color:var(--muted);">Runs every operation densely. If data exceeds its 24 MiB L2 cache, it refills from DRAM.</div>
           <div class="bar-track"><div id="gpu-bar" class="bar-fill" style="background:var(--gpu);"></div></div>
-          <div id="gpu-stat" style="font-size:11px;font-family:var(--mono);"></div>
+          <div id="gpu-info" style="font-size:11.5px;font-family:var(--mono);"></div>
         </div>
 
-        <div class="arch-card" style="border-top:3px solid var(--tpu);">
-          <div class="wcard-top"><strong style="color:var(--tpu);">TPU (Systolic WS)</strong><span id="tpu-wave" class="pill">Wave 0</span></div>
-          <div style="font-size:12px;color:var(--muted);">Weights stay stationary in VMEM/MXU.</div>
+        <div class="chip-box" style="border-top:4px solid var(--tpu);">
+          <div style="display:flex;justify-content:space-between;"><strong style="color:var(--tpu);">2. TPU (Weight-Stationary)</strong><span id="tpu-wave" class="pill">Wave 0</span></div>
+          <div style="font-size:12px;color:var(--muted);">Loads weights once into on-chip memory and pulses data waves across them.</div>
           <div id="tpu-grid" class="mini-grid" style="grid-template-columns:repeat(6,17px);"></div>
-          <div id="tpu-stat" style="font-size:11px;font-family:var(--mono);"></div>
+          <div id="tpu-info" style="font-size:11.5px;font-family:var(--mono);"></div>
         </div>
 
-        <div class="arch-card" style="border-top:3px solid var(--npu);">
-          <div class="wcard-top"><strong style="color:var(--npu);">NPU (Zero-Skip)</strong><span class="pill">Bitmap</span></div>
-          <div style="font-size:12px;color:var(--muted);">Skips zero MACs and compressed reads.</div>
+        <div class="chip-box" style="border-top:4px solid var(--npu);">
+          <strong style="color:var(--npu);">3. NPU (Zero-Skipping)</strong>
+          <div style="font-size:12px;color:var(--muted);">Checks a bitmap: skips multiplying by 0 and skips reading 0s from memory.</div>
           <div id="npu-grid" class="mini-grid" style="grid-template-columns:repeat(8,17px);"></div>
-          <div id="npu-stat" style="font-size:11px;font-family:var(--mono);"></div>
+          <div id="npu-info" style="font-size:11.5px;font-family:var(--mono);"></div>
         </div>
 
-        <div class="arch-card" style="border-top:3px solid var(--ipu);">
-          <div class="wcard-top"><strong style="color:var(--ipu);">IPU (BSP Exchange)</strong><span id="ipu-phase" class="pill">Compute</span></div>
-          <div style="font-size:12px;color:var(--muted);">Compute -> Sync -> On-chip SRAM Exchange.</div>
+        <div class="chip-box" style="border-top:4px solid var(--ipu);">
+          <div style="display:flex;justify-content:space-between;"><strong style="color:var(--ipu);">4. IPU (On-Chip Exchange)</strong><span id="ipu-phase" class="pill">Compute</span></div>
+          <div style="font-size:12px;color:var(--muted);">Uses ~897 MiB on-chip SRAM to exchange data directly without hitting DRAM.</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:11px;font-weight:700;">
             <div id="bsp-0" class="pill">Compute</div>
             <div id="bsp-1" class="pill">Sync</div>
             <div id="bsp-2" class="pill">Exchange</div>
           </div>
-          <div id="ipu-stat" style="font-size:11px;font-family:var(--mono);"></div>
+          <div id="ipu-info" style="font-size:11.5px;font-family:var(--mono);"></div>
         </div>
       </div>
 
       <div class="panel">
-        <div class="panel-head">
-          <h2>Audited 4x4 Telemetry &amp; Conservation Check</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h2 style="margin:0;">Complete Results Table (All 16 Runs)</h2>
           <div style="display:flex;gap:8px;">
-            <button id="btn-csv" type="button">Export CSV</button>
-            <button id="btn-json" type="button">Export JSON</button>
+            <button id="btn-csv" type="button">Download CSV</button>
+            <button id="btn-json" type="button">Download JSON</button>
           </div>
         </div>
-        <div class="table-wrap" id="telemetry-table"></div>
+        <div class="table-wrap" id="results-table"></div>
       </div>
     </div>
   </div>
@@ -308,7 +302,14 @@
       "NPU (Zero-Skip)": "#10b981",
       "IPU (BSP Exchange)": "#a78bfa",
     };
-    const SHORT_WL = (n) => n.split(" ")[0];
+
+    const FRIENDLY = [
+      { key: "CNN", title: "1. Image CNN", sub: "ResNet Convolution", why: "Reuses filter weights on-chip" },
+      { key: "LLM", title: "2. LLM Attention", sub: "Transformer Q @ K^T", why: "Streams keys once from DRAM" },
+      { key: "GNN", title: "3. Sparse Graph", sub: "GNN Matrix Multiply", why: "Skips multiplying by zeros" },
+      { key: "DLRM", title: "4. Recommendation", sub: "DLRM Table Lookup", why: "99% memory-bound random reads" },
+    ];
+
     const fmtSI = (v) => {
       const a = Math.abs(v);
       if (a >= 1e12) return (v / 1e12).toFixed(2) + " T";
@@ -319,37 +320,36 @@
     };
 
     let state = null;
-    let rfFilter = "ALL";
-    let activeWLIndex = 2; // Default highlight GNN or CNN
-    let simStep = 0;
+    let selectedIdx = 2; // Start on Sparse Graph (dramatic 78% win)
+    let stepNum = 0;
 
-    function updateCtrlLabels() {
-      document.getElementById("v_dram").textContent = document.getElementById("dram_read_pj").value + " pJ";
-      document.getElementById("v_sparsity").textContent = document.getElementById("gnn_sparsity").value + "%";
-      document.getElementById("v_bw").textContent = document.getElementById("hbm_bandwidth_gbps").value + " GB/s";
-      document.getElementById("v_peak").textContent = document.getElementById("peak_throughput_tflops").value + " TFLOP/s";
+    function updateLabels() {
+      document.getElementById("lbl_dram").textContent = document.getElementById("dram_pj").value + " pJ";
+      document.getElementById("lbl_sp").textContent = document.getElementById("gnn_sp").value + "%";
+      document.getElementById("lbl_bw").textContent = document.getElementById("hbm_bw").value + " GB/s";
+      document.getElementById("lbl_pk").textContent = document.getElementById("peak_tf").value + " TFLOP/s";
     }
 
     async function runSim(realKernel = false) {
-      updateCtrlLabels();
-      const btn = document.getElementById("btn-kernel");
-      if (realKernel) btn.textContent = "Timing...";
+      updateLabels();
+      const btn = document.getElementById("btn-time");
+      if (realKernel) btn.textContent = "Running on GPU...";
       try {
         const res = await fetch("/api/simulate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            dram_read_pj: parseFloat(document.getElementById("dram_read_pj").value),
-            gnn_sparsity: parseFloat(document.getElementById("gnn_sparsity").value) / 100.0,
-            hbm_bandwidth_gbps: parseFloat(document.getElementById("hbm_bandwidth_gbps").value),
-            peak_throughput_tflops: parseFloat(document.getElementById("peak_throughput_tflops").value),
+            dram_read_pj: parseFloat(document.getElementById("dram_pj").value),
+            gnn_sparsity: parseFloat(document.getElementById("gnn_sp").value) / 100.0,
+            hbm_bandwidth_gbps: parseFloat(document.getElementById("hbm_bw").value),
+            peak_throughput_tflops: parseFloat(document.getElementById("peak_tf").value),
             run_real_kernel: realKernel,
           }),
         });
         state = await res.json();
         renderAll();
       } finally {
-        btn.textContent = "Time CUDA Kernels";
+        btn.textContent = "Run GPU Timing";
       }
     }
 
@@ -358,79 +358,90 @@
       tt.innerHTML = html;
       tt.style.display = "block";
       tt.style.left = Math.min(window.innerWidth - 260, e.clientX + 12) + "px";
-      tt.style.top = Math.min(window.innerHeight - 140, e.clientY + 12) + "px";
+      tt.style.top = Math.min(window.innerHeight - 130, e.clientY + 12) + "px";
     }
     function hideTT() { document.getElementById("tooltip").style.display = "none"; }
 
     function renderAll() {
       if (!state) return;
       const cfg = state.config;
-      document.getElementById("device-pill").textContent = state.device.label;
+
+      const gp = document.getElementById("gpu-pill");
+      gp.textContent = state.device.has_cuda ? `GPU Ready: ${state.device.label.split("(")[0].trim()}` : state.device.label;
+      gp.className = "pill " + (state.device.has_cuda ? "ok" : "");
+
       const ap = document.getElementById("audit-pill");
-      ap.textContent = `Audit: ${state.audit.passed_count}/${state.audit.total_checked} ${state.audit.all_passed ? "PASS" : "FAIL"}`;
+      ap.textContent = `Math Checks: ${state.audit.passed_count}/${state.audit.total_checked} ${state.audit.all_passed ? "PASS" : "FAIL"}`;
       ap.className = "pill " + (state.audit.all_passed ? "ok" : "warn");
 
       const maxSave = Math.max(...state.winners.map(w => w.savings_pct_vs_gpu));
-      const dlrmGpu = state.results.find(r => r.workload_name.startsWith("DLRM") && r.engine_name.startsWith("GPU"));
-      const minPj = Math.min(...state.results.map(r => r.pj_per_mac));
-      const spread = dlrmGpu ? (dlrmGpu.pj_per_mac / Math.max(0.01, minPj)).toFixed(0) + "x" : "-";
+      const bestWinner = state.winners.reduce((a, b) => a.savings_pct_vs_gpu > b.savings_pct_vs_gpu ? a : b);
+
+      document.getElementById("summary-banner").innerHTML =
+        `<strong>Main Takeaway:</strong> Reading 1 number from DRAM costs <strong>${cfg.ENERGY_GAP_RATIO.toFixed(0)}x</strong> more energy than 1 math operation. ` +
+        `Specialized chips save up to <strong>${maxSave.toFixed(1)}%</strong> energy (${bestWinner.winner_engine.split(" ")[0]} on ${bestWinner.workload_name.split(" ")[0]}) by keeping data on-chip or skipping zeros.`;
 
       document.getElementById("kpis").innerHTML = `
-        <div class="kpi"><div class="kpi-label">Energy Gap</div><div class="kpi-val">${cfg.ENERGY_GAP_RATIO.toFixed(0)}:1</div><div class="kpi-sub">DRAM ${cfg.DRAM_READ_PJ.toFixed(0)} pJ vs MAC 1 pJ</div></div>
-        <div class="kpi"><div class="kpi-label">Roofline Ridge</div><div class="kpi-val">${cfg.HBM_RIDGE_POINT.toFixed(1)}</div><div class="kpi-sub">FLOPs/B (HBM Ceiling)</div></div>
-        <div class="kpi"><div class="kpi-label">Peak Energy Saved</div><div class="kpi-val" style="color:var(--ok);">-${maxSave.toFixed(1)}%</div><div class="kpi-sub">DSA vs Dense GPU</div></div>
-        <div class="kpi"><div class="kpi-label">pJ / MAC Spread</div><div class="kpi-val" style="color:var(--tpu);">${spread}</div><div class="kpi-sub">${minPj.toFixed(2)} vs ${dlrmGpu ? dlrmGpu.pj_per_mac.toFixed(0) : "-"} pJ/MAC</div></div>
+        <div class="kpi"><div class="kpi-lbl">Memory vs Math Cost</div><div class="kpi-num">${cfg.ENERGY_GAP_RATIO.toFixed(0)}:1</div><div class="kpi-desc">${cfg.DRAM_READ_PJ.toFixed(0)} pJ DRAM vs 1 pJ Math</div></div>
+        <div class="kpi"><div class="kpi-lbl">Best Energy Saved</div><div class="kpi-num" style="color:var(--green);">-${maxSave.toFixed(1)}%</div><div class="kpi-desc">${bestWinner.winner_engine.split(" ")[0]} vs standard GPU</div></div>
+        <div class="kpi"><div class="kpi-lbl">Speed Tipping Point</div><div class="kpi-num" style="color:var(--tpu);">${cfg.HBM_RIDGE_POINT.toFixed(1)}</div><div class="kpi-desc">FLOPs/Byte (Roofline Ridge)</div></div>
       `;
 
-      const keyword = (w) => {
-        if (w.workload_name.startsWith("CNN")) return "VMEM Weight Reuse";
-        if (w.workload_name.startsWith("LLM")) return "KV Streaming Reuse";
-        if (w.workload_name.startsWith("GNN")) return "Zero-Skip Sparsity";
-        return "99% DRAM Bound";
-      };
-
-      document.getElementById("winners").innerHTML = state.winners.map(w => {
+      document.getElementById("tasks").innerHTML = state.winners.map((w, i) => {
+        const f = FRIENDLY[i];
         const cls = w.winner_engine.startsWith("NPU") ? "npu" : "tpu";
         return `
-          <div class="wcard ${cls}">
-            <div class="wcard-top">
-              <span class="wcard-title">${SHORT_WL(w.workload_name)}</span>
-              <span class="tag ${cls}">${w.winner_engine.split(" ")[0]}</span>
+          <div class="task-card ${i === selectedIdx ? "selected" : ""}" data-idx="${i}">
+            <div class="task-top">
+              <span class="task-name">${f.title}</span>
+              <span class="badge ${cls}">${w.winner_engine.split(" ")[0]} Wins</span>
             </div>
-            <div class="wcard-big">${fmtSI(w.winner_energy_pj)} pJ <span style="font-size:13px;color:var(--ok);">(-${w.savings_pct_vs_gpu.toFixed(1)}%)</span></div>
-            <div class="wcard-meta"><span>${keyword(w)}</span><span>${w.bottleneck}</span></div>
+            <div class="task-save">-${w.savings_pct_vs_gpu.toFixed(1)}% energy</div>
+            <div class="task-why">${f.why} (${w.bottleneck})</div>
           </div>`;
       }).join("");
 
-      renderChips();
+      document.querySelectorAll(".task-card").forEach(el => {
+        el.onclick = () => { selectedIdx = parseInt(el.dataset.idx, 10); renderAll(); };
+      });
+
+      renderEnergyChart();
       renderRoofline();
-      renderEnergyBars();
-      renderDataflow();
+      renderHowChipsWork();
       renderTable();
     }
 
-    function renderChips() {
-      const names = state.workloads.map(w => w.name);
-      document.getElementById("rf-chips").innerHTML = ["ALL", ...names].map(n =>
-        `<button type="button" class="chip ${rfFilter === n ? "active" : ""}" data-n="${n}">${n === "ALL" ? "All" : SHORT_WL(n)}</button>`
-      ).join("");
-      document.querySelectorAll("#rf-chips .chip").forEach(b => b.onclick = () => { rfFilter = b.dataset.n; renderChips(); renderRoofline(); });
+    function renderEnergyChart() {
+      const wlName = state.workloads[selectedIdx].name;
+      document.getElementById("bar-title").textContent = FRIENDLY[selectedIdx].title;
+      const group = state.results.filter(r => r.workload_name === wlName);
+      const maxE = Math.max(...group.map(r => r.total_energy_pj), 1);
 
-      ["en-chips", "flow-chips"].forEach(id => {
-        document.getElementById(id).innerHTML = names.map((n, i) =>
-          `<button type="button" class="chip ${activeWLIndex === i ? "active" : ""}" data-i="${i}">${SHORT_WL(n)}</button>`
-        ).join("");
-        document.querySelectorAll(`#${id} .chip`).forEach(b => b.onclick = () => {
-          activeWLIndex = parseInt(b.dataset.i, 10);
-          renderChips(); renderEnergyBars(); renderDataflow();
-        });
+      const svg = document.getElementById("energy-svg");
+      let g = "";
+      const bw = 76, gap = 36, base = 255, top = 36, h = base - top;
+      group.forEach((r, i) => {
+        const x = 58 + i * (bw + gap);
+        const hM = (r.mac_energy_pj / maxE) * h;
+        const hS = (r.sram_energy_pj / maxE) * h;
+        const hD = (r.dram_energy_pj / maxE) * h;
+        const topY = base - hM - hS - hD;
+        g += `<rect x="${x}" y="${base - hM}" width="${bw}" height="${hM}" fill="#38bdf8"/>`;
+        g += `<rect x="${x}" y="${base - hM - hS}" width="${bw}" height="${hS}" fill="#a78bfa"/>`;
+        g += `<rect x="${x}" y="${topY}" width="${bw}" height="${hD}" fill="#f87171"/>`;
+        const saveLbl = i === 0 ? "Baseline" : `-${r.energy_savings_pct_vs_gpu.toFixed(0)}%`;
+        g += `<text x="${x + bw/2}" y="${topY - 18}" fill="${i === 0 ? "#f59e0b" : "#34d399"}" font-size="11" font-weight="800" text-anchor="middle" font-family="monospace">${saveLbl}</text>`;
+        g += `<text x="${x + bw/2}" y="${topY - 5}" fill="#f1f5f9" font-size="11" text-anchor="middle" font-family="monospace">${(r.total_energy_pj / 1e9).toFixed(2)}G</text>`;
+        g += `<text x="${x + bw/2}" y="${base + 19}" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle">${r.engine_name.split(" ")[0]}</text>`;
       });
+      g += `<line x1="36" y1="${base}" x2="510" y2="${base}" stroke="#334155"/>`;
+      svg.innerHTML = g;
     }
 
     function renderRoofline() {
       const cfg = state.config;
       const svg = document.getElementById("roofline-svg");
-      const W = 680, H = 320, pad = { l: 58, r: 24, t: 22, b: 44 };
+      const W = 620, H = 310, pad = { l: 54, r: 22, t: 26, b: 44 };
       const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
       const xMin = -1, xMax = 3, yMin = 2, yMax = Math.log10(Math.max(cfg.PEAK_THROUGHPUT_GFLOPS * 2, 200000));
       const sx = oi => pad.l + ((Math.log10(Math.max(0.1, oi)) - xMin) / (xMax - xMin)) * pw;
@@ -440,71 +451,47 @@
       for (let lx = -1; lx <= 3; lx++) {
         const x = sx(10 ** lx);
         g += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${pad.t + ph}" stroke="#1c273b" stroke-dasharray="3,3"/>`;
-        g += `<text x="${x}" y="${pad.t + ph + 16}" fill="#8fa3c2" font-size="10" text-anchor="middle" font-family="monospace">${10 ** lx}</text>`;
+        g += `<text x="${x}" y="${pad.t + ph + 16}" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="monospace">${10 ** lx}</text>`;
       }
       for (let ly = 2; ly <= Math.floor(yMax); ly++) {
         const y = sy(10 ** ly);
         g += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + pw}" y2="${y}" stroke="#1c273b" stroke-dasharray="3,3"/>`;
-        g += `<text x="${pad.l - 8}" y="${y + 4}" fill="#8fa3c2" font-size="10" text-anchor="end" font-family="monospace">${ly >= 3 ? (10 ** ly)/1000 + "T" : (10 ** ly) + "G"}</text>`;
+        g += `<text x="${pad.l - 8}" y="${y + 4}" fill="#94a3b8" font-size="10" text-anchor="end" font-family="monospace">${ly >= 3 ? (10 ** ly)/1000 + "T" : (10 ** ly) + "G"}</text>`;
       }
       g += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${pad.t + ph}" stroke="#384c6e"/>`;
       g += `<line x1="${pad.l}" y1="${pad.t + ph}" x2="${pad.l + pw}" y2="${pad.t + ph}" stroke="#384c6e"/>`;
-      g += `<text x="${pad.l + pw/2}" y="${H - 8}" fill="#cbd5e1" font-size="11" text-anchor="middle">Operational Intensity (FLOPs / Byte)</text>`;
+      g += `<text x="${pad.l + pw/2}" y="${H - 8}" fill="#cbd5e1" font-size="11" text-anchor="middle">Math per Byte Fetched (FLOPs/Byte)</text>`;
 
-      const line = (bw, col, dash) => {
-        const pts = [];
-        for (let i = 0; i <= 70; i++) {
-          const oi = 10 ** (xMin + (i / 70) * (xMax - xMin));
-          pts.push(`${sx(oi).toFixed(1)},${sy(Math.min(cfg.PEAK_THROUGHPUT_GFLOPS, oi * bw)).toFixed(1)}`);
-        }
-        return `<polyline fill="none" stroke="${col}" stroke-width="${dash ? 1.8 : 3}" ${dash ? 'stroke-dasharray="5,4"' : ""} points="${pts.join(" ")}"/>`;
-      };
-      g += line(cfg.SRAM_BANDWIDTH_GBPS, "#64748b", true);
-      g += line(cfg.HBM_BANDWIDTH_GBPS, "#38bdf8", false);
+      const pts = [];
+      for (let i = 0; i <= 70; i++) {
+        const oi = 10 ** (xMin + (i / 70) * (xMax - xMin));
+        pts.push(`${sx(oi).toFixed(1)},${sy(Math.min(cfg.PEAK_THROUGHPUT_GFLOPS, oi * cfg.HBM_BANDWIDTH_GBPS)).toFixed(1)}`);
+      }
+      g += `<polyline fill="none" stroke="#38bdf8" stroke-width="3" points="${pts.join(" ")}"/>`;
 
       const rx = sx(cfg.HBM_RIDGE_POINT), ry = sy(cfg.PEAK_THROUGHPUT_GFLOPS);
       g += `<line x1="${rx}" y1="${ry}" x2="${rx}" y2="${pad.t + ph}" stroke="#f87171" stroke-dasharray="4,4"/>`;
-      g += `<circle cx="${rx}" cy="${ry}" r="4.5" fill="#f87171"/>`;
-      g += `<text x="${rx + 6}" y="${ry + 14}" fill="#f87171" font-size="10" font-family="monospace">Ridge ${cfg.HBM_RIDGE_POINT.toFixed(1)}</text>`;
+      g += `<circle cx="${rx}" cy="${ry}" r="5" fill="#f87171"/>`;
+      g += `<text x="${pad.l + 10}" y="${pad.t + 16}" fill="#f87171" font-size="10.5" font-weight="700">Needs Faster Memory</text>`;
+      g += `<text x="${pad.l + pw - 10}" y="${pad.t + 16}" fill="#34d399" font-size="10.5" font-weight="700" text-anchor="end">Needs Faster Compute</text>`;
 
-      const pts = state.results.filter(r => rfFilter === "ALL" || r.workload_name === rfFilter);
-      pts.forEach((r, i) => {
-        g += `<circle class="rf" data-i="${i}" cx="${sx(r.operational_intensity)}" cy="${sy(r.attainable_gflops)}" r="7" fill="${COLORS[r.engine_name]}" stroke="#070b12" stroke-width="2" style="cursor:pointer;"/>`;
+      const selWL = state.workloads[selectedIdx].name;
+      state.results.forEach((r, i) => {
+        const isSel = r.workload_name === selWL;
+        g += `<circle class="rf" data-i="${i}" cx="${sx(r.operational_intensity)}" cy="${sy(r.attainable_gflops)}" r="${isSel ? 8.5 : 5}" opacity="${isSel ? 1 : 0.35}" fill="${COLORS[r.engine_name]}" stroke="#080d17" stroke-width="2" style="cursor:pointer;"/>`;
       });
       svg.innerHTML = g;
 
       svg.querySelectorAll(".rf").forEach(el => {
-        const r = pts[parseInt(el.dataset.i, 10)];
-        el.onmousemove = e => showTT(e, `<strong>${r.engine_name}</strong><br>${SHORT_WL(r.workload_name)}<br>OI: ${r.operational_intensity.toFixed(2)} FLOP/B<br>Energy: ${fmtSI(r.total_energy_pj)} pJ<br>${r.bottleneck}`);
+        const r = state.results[parseInt(el.dataset.i, 10)];
+        el.onmousemove = e => showTT(e, `<strong>${r.engine_name}</strong><br>${r.workload_name}<br>Energy: ${fmtSI(r.total_energy_pj)} pJ<br>OI: ${r.operational_intensity.toFixed(2)} FLOP/B (${r.bottleneck})`);
         el.onmouseleave = hideTT;
       });
     }
 
-    function renderEnergyBars() {
-      const wlName = state.workloads[activeWLIndex].name;
-      const group = state.results.filter(r => r.workload_name === wlName);
-      const maxE = Math.max(...group.map(r => r.total_energy_pj), 1);
-      const svg = document.getElementById("energy-svg");
-      let g = "";
-      const bw = 72, gap = 36, base = 265, top = 30, h = base - top;
-      group.forEach((r, i) => {
-        const x = 56 + i * (bw + gap);
-        const hM = (r.mac_energy_pj / maxE) * h;
-        const hS = (r.sram_energy_pj / maxE) * h;
-        const hD = (r.dram_energy_pj / maxE) * h;
-        g += `<rect x="${x}" y="${base - hM}" width="${bw}" height="${hM}" fill="#38bdf8"/>`;
-        g += `<rect x="${x}" y="${base - hM - hS}" width="${bw}" height="${hS}" fill="#a78bfa"/>`;
-        g += `<rect x="${x}" y="${base - hM - hS - hD}" width="${bw}" height="${hD}" fill="#f87171"/>`;
-        g += `<text x="${x + bw/2}" y="${base - hM - hS - hD - 8}" fill="#eef4fc" font-size="11.5" font-weight="700" text-anchor="middle" font-family="monospace">${(r.total_energy_pj / 1e9).toFixed(2)}G</text>`;
-        g += `<text x="${x + bw/2}" y="${base + 18}" fill="#8fa3c2" font-size="11.5" text-anchor="middle">${r.engine_name.split(" ")[0]}</text>`;
-      });
-      g += `<line x1="38" y1="${base}" x2="495" y2="${base}" stroke="#384c6e"/>`;
-      svg.innerHTML = g;
-    }
-
-    function renderDataflow() {
-      const wlName = state.workloads[activeWLIndex].name;
-      document.getElementById("flow-wl-name").textContent = wlName;
+    function renderHowChipsWork() {
+      const wlName = state.workloads[selectedIdx].name;
+      document.getElementById("how-title").textContent = FRIENDLY[selectedIdx].title;
       const g = state.results.filter(r => r.workload_name === wlName);
       const gpu = g.find(r => r.engine_name.startsWith("GPU"));
       const tpu = g.find(r => r.engine_name.startsWith("TPU"));
@@ -514,17 +501,17 @@
 
       const ratio = gpu.extra_metrics.cache_ratio || 1;
       document.getElementById("gpu-bar").style.width = `${Math.min(100, ratio * 20)}%`;
-      document.getElementById("gpu-bar").style.background = ratio > 1 ? "var(--danger)" : "var(--ok)";
-      document.getElementById("gpu-stat").textContent = `L2 Ratio: ${ratio.toFixed(2)}x | DRAM: ${gpu.dram_energy_share_pct.toFixed(0)}%`;
+      document.getElementById("gpu-bar").style.background = ratio > 1 ? "var(--red)" : "var(--green)";
+      document.getElementById("gpu-info").textContent = `Cache use: ${ratio.toFixed(1)}x L2 | DRAM: ${gpu.dram_energy_share_pct.toFixed(0)}% of energy`;
 
-      document.getElementById("tpu-wave").textContent = `Wave ${simStep % 11}`;
+      document.getElementById("tpu-wave").textContent = `Wave ${stepNum % 11}`;
       let s = "";
       for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
-        const on = (r + c) === (simStep % 11);
+        const on = (r + c) === (stepNum % 11);
         s += `<div class="cell ${on ? "on" : "off"}">${on ? "M" : "W"}</div>`;
       }
       document.getElementById("tpu-grid").innerHTML = s;
-      document.getElementById("tpu-stat").textContent = `Saved vs GPU: ${tpu.energy_savings_pct_vs_gpu.toFixed(1)}%`;
+      document.getElementById("tpu-info").textContent = `Saved vs GPU: ${tpu.energy_savings_pct_vs_gpu.toFixed(1)}%`;
 
       const sp = npu.extra_metrics.sparsity_a || 0;
       let n = "";
@@ -533,30 +520,29 @@
         n += `<div class="cell ${z ? "z" : "nz"}">${z ? "0" : "1"}</div>`;
       }
       document.getElementById("npu-grid").innerHTML = n;
-      document.getElementById("npu-stat").textContent = `Skipped: ${fmtSI(npu.skipped_macs)} MACs (${(sp*100).toFixed(0)}%)`;
+      document.getElementById("npu-info").textContent = `Skipped: ${fmtSI(npu.skipped_macs)} ops (${(sp*100).toFixed(0)}% zeros)`;
 
-      const ph = simStep % 3;
+      const ph = stepNum % 3;
       document.getElementById("ipu-phase").textContent = ["Compute", "Sync", "Exchange"][ph];
       [0, 1, 2].forEach(i => {
         const el = document.getElementById(`bsp-${i}`);
         el.style.borderColor = i === ph ? "var(--ipu)" : "var(--border)";
         el.style.color = i === ph ? "var(--ipu)" : "var(--muted)";
       });
-      document.getElementById("ipu-stat").textContent = `On-chip Exchange: ${fmtSI(ipu.extra_metrics.exchange_reads || 0)}`;
+      document.getElementById("ipu-info").textContent = `On-chip transfers: ${fmtSI(ipu.extra_metrics.exchange_reads || 0)}`;
     }
 
     function renderTable() {
-      document.getElementById("telemetry-table").innerHTML = `
+      document.getElementById("results-table").innerHTML = `
         <table>
-          <thead><tr><th>Workload</th><th>Engine</th><th class="num">Exec MACs</th><th class="num">DRAM R+W</th><th class="num">Total Energy</th><th class="num">pJ/MAC</th><th class="num">OI</th><th>Regime</th><th class="num">Time (ms)</th><th>Verdict</th></tr></thead>
+          <thead><tr><th>AI Task</th><th>Chip</th><th class="num">Math Ops</th><th class="num">DRAM R+W</th><th class="num">Total Energy</th><th class="num">OI (FLOP/B)</th><th>Bottleneck</th><th class="num">GPU Time (ms)</th><th>Result</th></tr></thead>
           <tbody>${state.results.map(r => `
             <tr>
-              <td>${SHORT_WL(r.workload_name)}</td>
+              <td>${r.workload_name.split(" ")[0]}</td>
               <td><i class="dot" style="background:${COLORS[r.engine_name]}"></i>${r.engine_name}</td>
               <td class="num">${fmtSI(r.executed_macs)}</td>
               <td class="num">${fmtSI(r.dram_reads + r.dram_writes)}</td>
               <td class="num">${fmtSI(r.total_energy_pj)} pJ</td>
-              <td class="num">${r.pj_per_mac.toFixed(2)}</td>
               <td class="num">${r.operational_intensity.toFixed(2)}</td>
               <td>${r.bottleneck}</td>
               <td class="num">${r.execution_time_ms.toFixed(2)}</td>
@@ -566,34 +552,35 @@
         </table>`;
     }
 
-    // Navigation & Events
-    document.querySelectorAll(".nav-btn").forEach(btn => {
+    // Tabs
+    document.querySelectorAll("button.tab").forEach(btn => {
       btn.onclick = () => {
-        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll("button.tab").forEach(b => b.classList.remove("active"));
         document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById(`view-${btn.dataset.view}`).classList.add("active");
       };
     });
 
-    let timer = null;
-    ["dram_read_pj", "gnn_sparsity", "hbm_bandwidth_gbps", "peak_throughput_tflops"].forEach(id => {
+    // Sliders
+    let t = null;
+    ["dram_pj", "gnn_sp", "hbm_bw", "peak_tf"].forEach(id => {
       document.getElementById(id).oninput = () => {
-        updateCtrlLabels();
-        clearTimeout(timer);
-        timer = setTimeout(() => runSim(false), 110);
+        updateLabels();
+        clearTimeout(t);
+        t = setTimeout(() => runSim(false), 100);
       };
     });
 
     document.getElementById("btn-reset").onclick = () => {
-      document.getElementById("dram_read_pj").value = 150;
-      document.getElementById("gnn_sparsity").value = 80;
-      document.getElementById("hbm_bandwidth_gbps").value = 1500;
-      document.getElementById("peak_throughput_tflops").value = 100;
+      document.getElementById("dram_pj").value = 150;
+      document.getElementById("gnn_sp").value = 80;
+      document.getElementById("hbm_bw").value = 1500;
+      document.getElementById("peak_tf").value = 100;
       runSim(false);
     };
-    document.getElementById("btn-kernel").onclick = () => runSim(true);
-    document.getElementById("btn-step").onclick = () => { simStep++; renderDataflow(); };
+    document.getElementById("btn-time").onclick = () => runSim(true);
+    document.getElementById("btn-step").onclick = () => { stepNum++; renderHowChipsWork(); };
 
     const dl = (name, content, mime) => {
       const a = document.createElement("a");
@@ -603,7 +590,7 @@
     document.getElementById("btn-json").onclick = () => state && dl("heterodsa_results.json", JSON.stringify(state, null, 2), "application/json");
     document.getElementById("btn-csv").onclick = () => {
       if (!state) return;
-      const cols = ["workload_name","engine_name","executed_macs","dram_reads","dram_writes","total_energy_pj","pj_per_mac","operational_intensity","bottleneck","execution_time_ms","architectural_verdict"];
+      const cols = ["workload_name","engine_name","executed_macs","dram_reads","dram_writes","total_energy_pj","operational_intensity","bottleneck","execution_time_ms","architectural_verdict"];
       dl("heterodsa_results.csv", [cols.join(","), ...state.results.map(r => cols.map(c => `"${r[c]}"`).join(","))].join("\n"), "text/csv");
     };
 
