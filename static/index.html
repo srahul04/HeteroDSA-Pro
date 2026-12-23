@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HeteroDSA-Pro | Computer Architecture Profiler & Roofline Workbench</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #192235;
+      --border: #25324a;
+      --text: #e6edf7;
+      --muted: #8fa1bd;
+      --accent: #38bdf8;
+      --gpu: #f59e0b;
+      --tpu: #38bdf8;
+      --npu: #10b981;
+      --ipu: #a78bfa;
+      --danger: #f87171;
+      --ok: #34d399;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.45;
+    }
+    /* Header */
+    header {
+      background: linear-gradient(90deg, #0f172a 0%, #111c33 60%, #0f172a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--tpu), var(--ipu));
+      display: grid; place-items: center;
+      font-family: var(--font-mono); font-weight: 800; color: #07101f; font-size: 14px;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .header-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      font-size: 11px; font-family: var(--font-mono);
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .pill.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); background: rgba(16, 185, 129, 0.12); }
+    .pill.warn { border-color: rgba(248, 113, 113, 0.45); color: var(--danger); background: rgba(248, 113, 113, 0.12); }
+
+    /* Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    aside h2 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--accent); margin-bottom: 2px;
+    }
+    .control-group {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .slider-row { display: flex; flex-direction: column; gap: 4px; }
+    .slider-head {
+      display: flex; justify-content: space-between; font-size: 12px; color: var(--muted);
+    }
+    .slider-head span.val { color: var(--text); font-family: var(--font-mono); font-weight: 600; }
+    input[type="range"] {
+      width: 100%; accent-color: var(--accent); cursor: pointer;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 8px 12px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: #202d47; }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.1); }
+    button.tab {
+      border: none; border-bottom: 2px solid transparent; border-radius: 0;
+      background: transparent; padding: 11px 16px; color: var(--muted); font-size: 13px;
+    }
+    button.tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+    /* Main content */
+    main {
+      display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+    }
+    nav.tabs {
+      display: flex; gap: 4px; padding: 0 22px; background: var(--surface);
+      border-bottom: 1px solid var(--border); overflow-x: auto;
+    }
+    .content {
+      padding: 20px 24px 40px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 18px;
+    }
+    .tab-panel { display: none; flex-direction: column; gap: 18px; }
+    .tab-panel.active { display: flex; }
+
+    /* Cards & Grids */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+    }
+    .card h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+    .kpi-val { font-size: 24px; font-weight: 800; font-family: var(--font-mono); letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .winner-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;
+    }
+    .winner-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+      border-top: 3px solid var(--accent); display: flex; flex-direction: column; gap: 8px;
+    }
+    .winner-card.gpu { border-top-color: var(--gpu); }
+    .winner-card.tpu { border-top-color: var(--tpu); }
+    .winner-card.npu { border-top-color: var(--npu); }
+    .winner-card.ipu { border-top-color: var(--ipu); }
+    .winner-badge {
+      display: inline-block; font-size: 11px; font-family: var(--font-mono);
+      padding: 2px 8px; border-radius: 5px; font-weight: 700; width: fit-content;
+    }
+    .badge-gpu { background: rgba(245, 158, 11, 0.16); color: var(--gpu); }
+    .badge-tpu { background: rgba(56, 189, 248, 0.16); color: var(--tpu); }
+    .badge-npu { background: rgba(16, 185, 129, 0.16); color: var(--npu); }
+    .badge-ipu { background: rgba(167, 139, 250, 0.16); color: var(--ipu); }
+
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Filters */
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .chip {
+      font-size: 11px; padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); cursor: pointer;
+    }
+    .chip.active { background: rgba(56, 189, 248, 0.16); color: var(--tpu); border-color: var(--tpu); }
+
+    /* Charts */
+    .chart-wrap { width: 100%; overflow-x: auto; position: relative; }
+    svg.chart { width: 100%; height: auto; display: block; }
+    .tooltip {
+      position: fixed; pointer-events: none; z-index: 50;
+      background: #0d1320; border: 1px solid var(--accent); border-radius: 8px;
+      padding: 10px 12px; font-size: 12px; color: var(--text);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); display: none; max-width: 280px;
+      font-family: var(--font-mono);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap;
+    }
+    th {
+      background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    td.num { font-family: var(--font-mono); text-align: right; }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    .status-ok { color: var(--ok); font-weight: 700; font-family: var(--font-mono); }
+    .status-fail { color: var(--danger); font-weight: 700; font-family: var(--font-mono); }
+
+    /* Dataflow Simulator */
+    .arch-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px;
+    }
+    .arch-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .mini-grid {
+      display: grid; gap: 3px; width: fit-content;
+    }
+    .cell {
+      width: 18px; height: 18px; border-radius: 3px; font-size: 8px;
+      display: grid; place-items: center; font-family: var(--font-mono);
+      transition: background 0.25s, transform 0.25s;
+    }
+    .cell.active-mac { background: rgba(56, 189, 248, 0.85); color: #051320; font-weight: 700; transform: scale(1.06); }
+    .cell.idle-mac { background: #1e293b; color: #475569; }
+    .cell.skip-zero { background: #161d2b; border: 1px dashed #334155; color: #475569; }
+    .cell.npu-nz { background: rgba(16, 185, 129, 0.85); color: #032018; font-weight: 700; }
+    .bar-track {
+      height: 12px; background: #0d1320; border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 1040px) {
+      .workspace { grid-template-columns: 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">DSA</div>
+      <div>
+        <h1>HeteroDSA-Pro</h1>
+        <p>Heterogeneous Domain-Specific Architecture Profiler &amp; Roofline Workbench (H&amp;P 6th ed., Ch. 7)</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span id="device-pill" class="pill">Loading backend...</span>
+      <span id="audit-pill" class="pill">Audit: Pending</span>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Sidebar What-If Lab -->
+    <aside>
+      <div>
+        <h2>What-If Hardware Lab</h2>
+        <p style="font-size:11px;color:var(--muted);">Adjust H&amp;P Ch. 7 parameters to re-run the 4×4 simulation &amp; formal math audit in real time.</p>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-reset" type="button">Reset Defaults</button>
+        <button id="btn-kernel" class="primary" type="button">Time Kernels</button>
+      </div>
+
+      <div class="control-group">
+        <h2>Energy Model (pJ)</h2>
+        <div class="slider-row">
+          <div class="slider-head"><label for="dram_read_pj">DRAM Read/Write</label><span class="val" id="val_dram_read_pj">150 pJ</span></div>
+          <input id="dram_read_pj" type="range" min="10" max="400" step="5" value="150" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="sram_read_pj">SRAM / VMEM</label><span class="val" id="val_sram_read_pj">1.0 pJ</span></div>
+          <input id="sram_read_pj" type="range" min="0.2" max="10" step="0.2" value="1.0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="mac_pj">MAC Operation</label><span class="val" id="val_mac_pj">1.0 pJ</span></div>
+          <input id="mac_pj" type="range" min="0.2" max="10" step="0.2" value="1.0" />
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h2>Roofline Ceilings</h2>
+        <div class="slider-row">
+          <div class="slider-head"><label for="hbm_bandwidth_gbps">HBM Bandwidth</label><span class="val" id="val_hbm_bandwidth_gbps">1500 GB/s</span></div>
+          <input id="hbm_bandwidth_gbps" type="range" min="300" max="4000" step="50" value="1500" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="peak_throughput_tflops">Peak Compute</label><span class="val" id="val_peak_throughput_tflops">100 TFLOP/s</span></div>
+          <input id="peak_throughput_tflops" type="range" min="20" max="500" step="10" value="100" />
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h2>Workload &amp; Microarchitecture</h2>
+        <div class="slider-row">
+          <div class="slider-head"><label for="gnn_sparsity">GNN Sparsity</label><span class="val" id="val_gnn_sparsity">80%</span></div>
+          <input id="gnn_sparsity" type="range" min="0" max="95" step="5" value="80" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="gpu_l2_mib">GPU L2 Cache</label><span class="val" id="val_gpu_l2_mib">24 MiB</span></div>
+          <input id="gpu_l2_mib" type="range" min="4" max="96" step="4" value="24" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="tpu_vmem_mib">TPU VMEM</label><span class="val" id="val_tpu_vmem_mib">24 MiB</span></div>
+          <input id="tpu_vmem_mib" type="range" min="4" max="128" step="4" value="24" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="ipu_tile_count">IPU Tile Count</label><span class="val" id="val_ipu_tile_count">1472</span></div>
+          <input id="ipu_tile_count" type="range" min="128" max="2048" step="64" value="1472" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="npu_metadata_overhead_pct">NPU Metadata OH</label><span class="val" id="val_npu_metadata_overhead_pct">2.0%</span></div>
+          <input id="npu_metadata_overhead_pct" type="range" min="0" max="15" step="0.5" value="2.0" />
+        </div>
+      </div>
+
+      <div class="control-group" style="font-size:11px;color:var(--muted);">
+        <h2>Export Results</h2>
+        <div class="btn-row">
+          <button id="btn-csv" type="button">Export CSV</button>
+          <button id="btn-json" type="button">Export JSON</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard -->
+    <main>
+      <nav class="tabs">
+        <button class="tab active" data-tab="overview">Overview</button>
+        <button class="tab" data-tab="roofline">Roofline Model</button>
+        <button class="tab" data-tab="energy">Energy &amp; Memory</button>
+        <button class="tab" data-tab="dataflow">Dataflow Simulator</button>
+        <button class="tab" data-tab="audit">Audit &amp; Telemetry</button>
+      </nav>
+
+      <div class="content">
+        <!-- OVERVIEW TAB -->
+        <section id="tab-overview" class="tab-panel active">
+          <div class="kpi-grid" id="kpi-strip"></div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <h3 style="margin:0;color:var(--text);font-size:14px;">Optimal Architecture per Workload (Lowest Total Energy)</h3>
+              <div class="legend">
+                <span class="legend-item"><i class="dot" style="background:var(--gpu)"></i>GPU (Dense SIMT)</span>
+                <span class="legend-item"><i class="dot" style="background:var(--tpu)"></i>TPU (Systolic WS)</span>
+                <span class="legend-item"><i class="dot" style="background:var(--npu)"></i>NPU (Zero-Skip)</span>
+                <span class="legend-item"><i class="dot" style="background:var(--ipu)"></i>IPU (BSP Exchange)</span>
+              </div>
+            </div>
+            <div class="winner-grid" id="winner-grid"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="color:var(--text);font-size:14px;">H&amp;P Chapter 7 Core Thesis - Why Specialized Architectures Win</h3>
+            <div class="two-col" style="margin-top:8px;font-size:12.5px;color:var(--muted);">
+              <div>
+                <p style="margin-bottom:8px;"><strong style="color:var(--text);">1. The Energy Gap (Von Neumann Bottleneck):</strong> At <code>150 pJ</code> per off-chip 4B DRAM access vs. <code>1 pJ</code> per MAC, fetching an operand from DRAM costs <strong style="color:var(--text);" id="thesis-gap">150×</strong> more energy than multiplying it. Memory-bound kernels like DLRM embedding gather spend ~99% of their energy purely moving data.</p>
+                <p><strong style="color:var(--text);">2. Roofline Regime Separation:</strong> Workloads with Operational Intensity below the HBM Ridge Point (<code id="thesis-ridge">66.67 FLOPs/B</code>) cannot saturate peak compute regardless of how many ALUs you add.</p>
+              </div>
+              <div>
+                <p style="margin-bottom:8px;"><strong style="color:var(--text);">3. Audited Conservation Laws:</strong> Every simulated engine enforces explicit <code>Read + Write</code> accounting, exact per-operand sparsity, and the compulsory-miss lower bound (<code>Amplification ≥ 1.0×</code> for dense cold starts).</p>
+                <p><strong style="color:var(--text);">4. Research Transparency:</strong> Latency numbers come from real executed kernels (PyTorch CUDA/CPU or NumPy fallback). Energy &amp; memory counters are analytical H&amp;P Ch. 7 models, not cycle-accurate RTL traces.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ROOFLINE TAB -->
+        <section id="tab-roofline" class="tab-panel">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+              <div>
+                <h3 style="color:var(--text);font-size:15px;margin-bottom:2px;">Log-Log Roofline Model (HBM &amp; On-Chip SRAM Ceilings)</h3>
+                <p style="font-size:12px;color:var(--muted);">X-axis: Operational Intensity (FLOPs/Byte, log₁₀) · Y-axis: Attainable Performance (GFLOP/s, log₁₀)</p>
+              </div>
+              <div class="filter-row" id="roofline-filters"></div>
+            </div>
+            <div class="chart-wrap">
+              <svg id="roofline-svg" class="chart" viewBox="0 0 920 430"></svg>
+            </div>
+            <div class="legend" style="margin-top:8px;">
+              <span class="legend-item"><i class="dot" style="background:var(--gpu)"></i>GPU (Dense SIMT)</span>
+              <span class="legend-item"><i class="dot" style="background:var(--tpu)"></i>TPU (Systolic WS)</span>
+              <span class="legend-item"><i class="dot" style="background:var(--npu)"></i>NPU (Zero-Skip)</span>
+              <span class="legend-item"><i class="dot" style="background:var(--ipu)"></i>IPU (BSP Exchange)</span>
+              <span style="margin-left:auto;font-family:var(--font-mono);font-size:11px;" id="roofline-ridge-label"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="color:var(--text);font-size:14px;">Workload Footprint &amp; Theoretical Roofline Upper Bounds</h3>
+            <div class="table-wrap" id="workload-meta-table"></div>
+          </div>
+        </section>
+
+        <!-- ENERGY & MEMORY TAB -->
+        <section id="tab-energy" class="tab-panel">
+          <div class="two-col">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h3 style="color:var(--text);font-size:14px;margin:0;">Stacked Energy Breakdown (G pJ)</h3>
+                <select id="energy-wl-select" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;"></select>
+              </div>
+              <svg id="energy-stack-svg" class="chart" viewBox="0 0 500 310"></svg>
+              <div class="legend" style="margin-top:6px;">
+                <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>MAC Compute</span>
+                <span class="legend-item"><i class="dot" style="background:#a78bfa"></i>SRAM / VMEM</span>
+                <span class="legend-item"><i class="dot" style="background:#f87171"></i>DRAM / HBM</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="color:var(--text);font-size:14px;">DRAM Traffic Amplification (vs. 1.0× Compulsory Bound)</h3>
+              <svg id="amp-svg" class="chart" viewBox="0 0 500 310"></svg>
+              <p style="font-size:11px;color:var(--muted);margin-top:6px;">Values &lt; 1.0× occur only when sparse zero-skipping (NPU) eliminates reads of zero elements. All dense cold-start engines satisfy Amplification ≥ 1.0×.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="color:var(--text);font-size:14px;">Energy per Nominal MAC (pJ / MAC) Across All 4 Workloads</h3>
+            <svg id="pjmac-svg" class="chart" viewBox="0 0 920 260"></svg>
+          </div>
+        </section>
+
+        <!-- DATAFLOW SIMULATOR TAB -->
+        <section id="tab-dataflow" class="tab-panel">
+          <div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div style="font-size:13px;">
+              <strong>Interactive Architecture Execution Visualizer</strong>
+              <span style="color:var(--muted);margin-left:8px;">Inspect how each paradigm executes the selected workload under your live parameters.</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="flow-wl-select" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;"></select>
+              <button id="btn-step" class="primary" type="button">Step Cycle</button>
+            </div>
+          </div>
+
+          <div class="arch-grid">
+            <div class="arch-box" style="border-top:3px solid var(--gpu);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="color:var(--gpu);font-size:14px;margin:0;">1. GPU (Dense SIMT)</h3>
+                <span class="pill" id="flow-gpu-tag">Cache Hierarchy</span>
+              </div>
+              <p style="font-size:12px;color:var(--muted);" id="flow-gpu-note"></p>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Working Set vs. L2 Capacity</span><span id="flow-gpu-ratio" style="font-family:var(--font-mono);"></span></div>
+                <div class="bar-track"><div id="flow-gpu-bar" class="bar-fill" style="background:var(--gpu);width:50%;"></div></div>
+              </div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);" id="flow-gpu-stats"></div>
+            </div>
+
+            <div class="arch-box" style="border-top:3px solid var(--tpu);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="color:var(--tpu);font-size:14px;margin:0;">2. TPU (Systolic WS)</h3>
+                <span class="pill" id="flow-tpu-cycle">Wave 0</span>
+              </div>
+              <p style="font-size:12px;color:var(--muted);" id="flow-tpu-note"></p>
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                <div id="systolic-grid" class="mini-grid" style="grid-template-columns:repeat(6,18px);"></div>
+                <div style="font-size:11px;color:var(--muted);max-width:190px;">
+                  Diagonal wavefront propagates activations right while weights stay stationary in PE registers (minimizing DRAM refills).
+                </div>
+              </div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);" id="flow-tpu-stats"></div>
+            </div>
+
+            <div class="arch-box" style="border-top:3px solid var(--npu);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="color:var(--npu);font-size:14px;margin:0;">3. NPU (Zero-Skip)</h3>
+                <span class="pill" id="flow-npu-tag">Sparsity Bitmap</span>
+              </div>
+              <p style="font-size:12px;color:var(--muted);" id="flow-npu-note"></p>
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                <div id="npu-bitmap" class="mini-grid" style="grid-template-columns:repeat(8,18px);"></div>
+                <div style="font-size:11px;color:var(--muted);max-width:170px;">
+                  <span style="color:var(--npu);font-weight:700;">1</span> = Non-zero MAC executed.<br/>
+                  <span>0</span> = Zero skipped (both MAC &amp; operand read bypassed).
+                </div>
+              </div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);" id="flow-npu-stats"></div>
+            </div>
+
+            <div class="arch-box" style="border-top:3px solid var(--ipu);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="color:var(--ipu);font-size:14px;margin:0;">4. IPU (BSP Exchange)</h3>
+                <span class="pill" id="flow-ipu-phase">Phase: Compute</span>
+              </div>
+              <p style="font-size:12px;color:var(--muted);" id="flow-ipu-note"></p>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
+                <div id="bsp-0" class="card" style="padding:10px;border-color:var(--ipu);background:rgba(167,139,250,0.16);font-size:11px;font-weight:700;">1. Compute<br/><span style="font-weight:400;color:var(--muted);">Local Tile SRAM</span></div>
+                <div id="bsp-1" class="card" style="padding:10px;font-size:11px;font-weight:700;">2. Sync<br/><span style="font-weight:400;color:var(--muted);">HW Barrier</span></div>
+                <div id="bsp-2" class="card" style="padding:10px;font-size:11px;font-weight:700;">3. Exchange<br/><span style="font-weight:400;color:var(--muted);">On-Chip NoC</span></div>
+              </div>
+              <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);" id="flow-ipu-stats"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AUDIT & TELEMETRY TAB -->
+        <section id="tab-audit" class="tab-panel">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="color:var(--text);font-size:14px;margin:0;">Formal Mathematical &amp; Physical Conservation Audit</h3>
+              <span id="audit-summary-badge" class="pill ok">PASS</span>
+            </div>
+            <div class="table-wrap" id="audit-table"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="color:var(--text);font-size:14px;">Full 4×4 Comparative Hardware Telemetry</h3>
+            <div class="table-wrap" id="telemetry-table"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="tooltip" class="tooltip"></div>
+
+  <script>
+    const COLORS = {
+      "GPU (Dense SIMT)": "#f59e0b",
+      "TPU (Systolic WS)": "#38bdf8",
+      "NPU (Zero-Skip)": "#10b981",
+      "IPU (BSP Exchange)": "#a78bfa",
+    };
+
+    let state = null;
+    let selectedRooflineWL = "ALL";
+    let simStep = 0;
+
+    const sliderIds = [
+      "dram_read_pj", "sram_read_pj", "mac_pj",
+      "hbm_bandwidth_gbps", "peak_throughput_tflops",
+      "gnn_sparsity", "gpu_l2_mib", "tpu_vmem_mib",
+      "ipu_tile_count", "npu_metadata_overhead_pct",
+    ];
+
+    const fmtSI = (v) => {
+      const a = Math.abs(v);
+      if (a >= 1e12) return (v / 1e12).toFixed(2) + " T";
+      if (a >= 1e9) return (v / 1e9).toFixed(2) + " G";
+      if (a >= 1e6) return (v / 1e6).toFixed(2) + " M";
+      if (a >= 1e3) return (v / 1e3).toFixed(2) + " K";
+      return Number(v).toFixed(0);
+    };
+
+    const fmtBytes = (b) => {
+      if (b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(2) + " GiB";
+      if (b >= 1024 ** 2) return (b / 1024 ** 2).toFixed(1) + " MiB";
+      if (b >= 1024) return (b / 1024).toFixed(1) + " KiB";
+      return b + " B";
+    };
+
+    function engineKey(name) {
+      if (name.startsWith("GPU")) return "gpu";
+      if (name.startsWith("TPU")) return "tpu";
+      if (name.startsWith("NPU")) return "npu";
+      return "ipu";
+    }
+
+    function readParams(runKernel = false) {
+      return {
+        dram_read_pj: parseFloat(document.getElementById("dram_read_pj").value),
+        sram_read_pj: parseFloat(document.getElementById("sram_read_pj").value),
+        mac_pj: parseFloat(document.getElementById("mac_pj").value),
+        hbm_bandwidth_gbps: parseFloat(document.getElementById("hbm_bandwidth_gbps").value),
+        peak_throughput_tflops: parseFloat(document.getElementById("peak_throughput_tflops").value),
+        gnn_sparsity: parseFloat(document.getElementById("gnn_sparsity").value) / 100.0,
+        gpu_l2_mib: parseFloat(document.getElementById("gpu_l2_mib").value),
+        tpu_vmem_mib: parseFloat(document.getElementById("tpu_vmem_mib").value),
+        ipu_tile_count: parseInt(document.getElementById("ipu_tile_count").value, 10),
+        npu_metadata_overhead_pct: parseFloat(document.getElementById("npu_metadata_overhead_pct").value),
+        run_real_kernel: runKernel,
+      };
+    }
+
+    function updateLabels() {
+      document.getElementById("val_dram_read_pj").textContent = document.getElementById("dram_read_pj").value + " pJ";
+      document.getElementById("val_sram_read_pj").textContent = Number(document.getElementById("sram_read_pj").value).toFixed(1) + " pJ";
+      document.getElementById("val_mac_pj").textContent = Number(document.getElementById("mac_pj").value).toFixed(1) + " pJ";
+      document.getElementById("val_hbm_bandwidth_gbps").textContent = document.getElementById("hbm_bandwidth_gbps").value + " GB/s";
+      document.getElementById("val_peak_throughput_tflops").textContent = document.getElementById("peak_throughput_tflops").value + " TFLOP/s";
+      document.getElementById("val_gnn_sparsity").textContent = document.getElementById("gnn_sparsity").value + "%";
+      document.getElementById("val_gpu_l2_mib").textContent = document.getElementById("gpu_l2_mib").value + " MiB";
+      document.getElementById("val_tpu_vmem_mib").textContent = document.getElementById("tpu_vmem_mib").value + " MiB";
+      document.getElementById("val_ipu_tile_count").textContent = document.getElementById("ipu_tile_count").value;
+      document.getElementById("val_npu_metadata_overhead_pct").textContent = Number(document.getElementById("npu_metadata_overhead_pct").value).toFixed(1) + "%";
+    }
+
+    async function runSimulation(runKernel = false) {
+      updateLabels();
+      const btn = document.getElementById("btn-kernel");
+      if (runKernel) btn.textContent = "Running...";
+      try {
+        const res = await fetch("/api/simulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(readParams(runKernel)),
+        });
+        state = await res.json();
+        renderAll();
+      } finally {
+        btn.textContent = "Time Kernels";
+      }
+    }
+
+    function showTooltip(evt, html) {
+      const tt = document.getElementById("tooltip");
+      tt.innerHTML = html;
+      tt.style.display = "block";
+      tt.style.left = Math.min(window.innerWidth - 300, evt.clientX + 14) + "px";
+      tt.style.top = Math.min(window.innerHeight - 160, evt.clientY + 14) + "px";
+    }
+    function hideTooltip() {
+      document.getElementById("tooltip").style.display = "none";
+    }
+
+    function renderAll() {
+      if (!state) return;
+      const cfg = state.config;
+
+      // Header pills
+      document.getElementById("device-pill").textContent = state.device.label;
+      const auditPill = document.getElementById("audit-pill");
+      auditPill.textContent = `Audit: ${state.audit.all_passed ? "PASS" : "FAIL"} (${state.audit.passed_count}/${state.audit.total_checked})`;
+      auditPill.className = "pill " + (state.audit.all_passed ? "ok" : "warn");
+
+      document.getElementById("thesis-gap").textContent = `${cfg.ENERGY_GAP_RATIO.toFixed(0)}×`;
+      document.getElementById("thesis-ridge").textContent = `${cfg.HBM_RIDGE_POINT.toFixed(2)} FLOPs/B`;
+
+      // KPIs
+      const maxSavings = Math.max(...state.winners.map(w => w.savings_pct_vs_gpu));
+      const worstDLRM = state.results.find(r => r.workload_name.startsWith("DLRM") && r.engine_name.startsWith("GPU"));
+      const bestGNN = state.winners.find(w => w.workload_name.startsWith("GNN"));
+      document.getElementById("kpi-strip").innerHTML = `
+        <div class="card"><h3>Energy Gap (DRAM : MAC)</h3><div class="kpi-val">${cfg.ENERGY_GAP_RATIO.toFixed(0)}:1</div><div class="kpi-sub">${cfg.DRAM_READ_PJ.toFixed(1)} pJ DRAM vs ${cfg.MAC_PJ.toFixed(1)} pJ MAC</div></div>
+        <div class="card"><h3>HBM Ridge Point</h3><div class="kpi-val">${cfg.HBM_RIDGE_POINT.toFixed(1)}</div><div class="kpi-sub">FLOPs/B (${(cfg.PEAK_THROUGHPUT_GFLOPS/1000).toFixed(0)} TFLOP/s ÷ ${cfg.HBM_BANDWIDTH_GBPS} GB/s)</div></div>
+        <div class="card"><h3>Peak DSA Energy Saving</h3><div class="kpi-val" style="color:var(--ok);">${maxSavings.toFixed(1)}%</div><div class="kpi-sub">vs. Dense GPU Baseline</div></div>
+        <div class="card"><h3>IPU Aggregate SRAM</h3><div class="kpi-val" style="color:var(--ipu);">${(cfg.IPU_TOTAL_SRAM_BYTES / (1024**2)).toFixed(0)} MiB</div><div class="kpi-sub">${cfg.IPU_TILE_COUNT} tiles × 624 KiB</div></div>
+        <div class="card"><h3>Energy / MAC Spread</h3><div class="kpi-val">${worstDLRM && bestGNN ? (worstDLRM.pj_per_mac / Math.max(0.01, bestGNN.pj_per_mac)).toFixed(0) + "×" : "-"}</div><div class="kpi-sub">DLRM (GPU) vs GNN (${bestGNN ? bestGNN.winner_engine.split(" ")[0] : ""})</div></div>
+      `;
+
+      // Winners
+      document.getElementById("winner-grid").innerHTML = state.winners.map(w => {
+        const k = engineKey(w.winner_engine);
+        return `
+          <div class="winner-card ${k}">
+            <div style="font-size:13px;font-weight:700;">${w.workload_name}</div>
+            <span class="winner-badge badge-${k}">${w.winner_engine}</span>
+            <div style="font-family:var(--font-mono);font-size:20px;font-weight:800;">${fmtSI(w.winner_energy_pj)} pJ</div>
+            <div style="font-size:12px;color:var(--muted);">
+              <strong style="color:var(--ok);">-${w.savings_pct_vs_gpu.toFixed(1)}%</strong> vs GPU ·
+              ${w.dram_energy_share_pct.toFixed(1)}% DRAM ·
+              ${w.pj_per_mac.toFixed(2)} pJ/MAC
+            </div>
+            <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);">OI: ${w.operational_intensity.toFixed(2)} FLOPs/B · ${w.bottleneck}</div>
+          </div>
+        `;
+      }).join("");
+
+      // Populate workload dropdowns once or preserve selection
+      const wlNames = state.workloads.map(w => w.name);
+      ["energy-wl-select", "flow-wl-select"].forEach(id => {
+        const sel = document.getElementById(id);
+        const prev = sel.selectedIndex >= 0 ? sel.selectedIndex : 2;
+        sel.innerHTML = wlNames.map((n, i) => `<option value="${n}">${n}</option>`).join("");
+        sel.selectedIndex = Math.min(prev, wlNames.length - 1);
+      });
+
+      renderRoofline();
+      renderWorkloadMeta();
+      renderEnergyCharts();
+      renderDataflow();
+      renderAuditTables();
+    }
+
+    function renderRoofline() {
+      const cfg = state.config;
+      const filters = ["ALL", ...state.workloads.map(w => w.name)];
+      document.getElementById("roofline-filters").innerHTML = filters.map(f =>
+        `<button type="button" class="chip ${selectedRooflineWL === f ? "active" : ""}" data-wl="${f}">${f === "ALL" ? "All Workloads" : f.split(" ")[0]}</button>`
+      ).join("");
+      document.querySelectorAll("#roofline-filters .chip").forEach(btn => {
+        btn.onclick = () => { selectedRooflineWL = btn.dataset.wl; renderRoofline(); };
+      });
+
+      const svg = document.getElementById("roofline-svg");
+      const W = 920, H = 430, pad = { l: 72, r: 32, t: 28, b: 56 };
+      const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+      const xMinLog = -1, xMaxLog = 3; // 0.1 to 1000 FLOPs/B
+      const yMinLog = 2, yMaxLog = Math.log10(Math.max(cfg.PEAK_THROUGHPUT_GFLOPS * 2.2, 200000));
+      const sx = oi => pad.l + ((Math.log10(Math.max(0.1, oi)) - xMinLog) / (xMaxLog - xMinLog)) * pw;
+      const sy = gf => pad.t + ph - ((Math.log10(Math.max(100, gf)) - yMinLog) / (yMaxLog - yMinLog)) * ph;
+
+      let g = "";
+      // Grid
+      for (let lx = -1; lx <= 3; lx++) {
+        const x = sx(10 ** lx);
+        g += `<line x1="${x}" y1="${pad.t}" x2="${x}" y2="${pad.t + ph}" stroke="#1f2a3e" stroke-dasharray="3,3"/>`;
+        g += `<text x="${x}" y="${pad.t + ph + 20}" fill="#8fa1bd" font-size="11" text-anchor="middle" font-family="monospace">${10 ** lx}</text>`;
+      }
+      for (let ly = 2; ly <= Math.floor(yMaxLog); ly++) {
+        const y = sy(10 ** ly);
+        g += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + pw}" y2="${y}" stroke="#1f2a3e" stroke-dasharray="3,3"/>`;
+        const lbl = ly >= 3 ? `${(10 ** ly) / 1000}T` : `${10 ** ly}G`;
+        g += `<text x="${pad.l - 10}" y="${y + 4}" fill="#8fa1bd" font-size="11" text-anchor="end" font-family="monospace">${lbl}</text>`;
+      }
+
+      // Axes
+      g += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${pad.t + ph}" stroke="#3b4d6e"/>`;
+      g += `<line x1="${pad.l}" y1="${pad.t + ph}" x2="${pad.l + pw}" y2="${pad.t + ph}" stroke="#3b4d6e"/>`;
+      g += `<text x="${pad.l + pw / 2}" y="${H - 12}" fill="#cbd5e1" font-size="12" text-anchor="middle">Operational Intensity (FLOPs / Byte from DRAM, log scale)</text>`;
+      g += `<text x="20" y="${pad.t + ph / 2}" fill="#cbd5e1" font-size="12" text-anchor="middle" transform="rotate(-90 20 ${pad.t + ph / 2})">Attainable Throughput (FLOP/s, log scale)</text>`;
+
+      // SRAM Roofline
+      const sramPts = [];
+      for (let i = 0; i <= 80; i++) {
+        const oi = 10 ** (xMinLog + (i / 80) * (xMaxLog - xMinLog));
+        const gf = Math.min(cfg.PEAK_THROUGHPUT_GFLOPS, oi * cfg.SRAM_BANDWIDTH_GBPS);
+        sramPts.push(`${sx(oi).toFixed(1)},${sy(gf).toFixed(1)}`);
+      }
+      g += `<polyline fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" points="${sramPts.join(" ")}"/>`;
+      g += `<text x="${sx(8)}" y="${sy(8 * cfg.SRAM_BANDWIDTH_GBPS) - 8}" fill="#94a3b8" font-size="10" font-family="monospace">SRAM BW: ${cfg.SRAM_BANDWIDTH_GBPS} GB/s</text>`;
+
+      // HBM Roofline
+      const hbmPts = [];
+      for (let i = 0; i <= 80; i++) {
+        const oi = 10 ** (xMinLog + (i / 80) * (xMaxLog - xMinLog));
+        const gf = Math.min(cfg.PEAK_THROUGHPUT_GFLOPS, oi * cfg.HBM_BANDWIDTH_GBPS);
+        hbmPts.push(`${sx(oi).toFixed(1)},${sy(gf).toFixed(1)}`);
+      }
+      g += `<polyline fill="none" stroke="#38bdf8" stroke-width="3" points="${hbmPts.join(" ")}"/>`;
+
+      // Ridge vertical line
+      const rx = sx(cfg.HBM_RIDGE_POINT);
+      const ry = sy(cfg.PEAK_THROUGHPUT_GFLOPS);
+      g += `<line x1="${rx}" y1="${ry}" x2="${rx}" y2="${pad.t + ph}" stroke="#f87171" stroke-dasharray="4,4" stroke-width="1.5"/>`;
+      g += `<circle cx="${rx}" cy="${ry}" r="4.5" fill="#f87171"/>`;
+      g += `<text x="${rx + 6}" y="${ry + 16}" fill="#f87171" font-size="10" font-family="monospace">Ridge: ${cfg.HBM_RIDGE_POINT.toFixed(1)} FLOP/B</text>`;
+      g += `<text x="${pad.l + 10}" y="${pad.t + 16}" fill="#94a3b8" font-size="10">← Memory-Bound</text>`;
+      g += `<text x="${pad.l + pw - 10}" y="${pad.t + 16}" fill="#94a3b8" font-size="10" text-anchor="end">Compute-Bound →</text>`;
+
+      // Data points
+      const pts = state.results.filter(r => selectedRooflineWL === "ALL" || r.workload_name === selectedRooflineWL);
+      pts.forEach((r, idx) => {
+        const cx = sx(r.operational_intensity);
+        const cy = sy(r.attainable_gflops);
+        const col = COLORS[r.engine_name] || "#fff";
+        g += `<circle class="rf-dot" data-idx="${idx}" cx="${cx}" cy="${cy}" r="7.5" fill="${col}" stroke="#0b0f17" stroke-width="2" style="cursor:pointer;"/>`;
+      });
+
+      svg.innerHTML = g;
+      document.getElementById("roofline-ridge-label").textContent = `HBM Ridge: ${cfg.HBM_RIDGE_POINT.toFixed(2)} FLOPs/B · SRAM Ridge: ${cfg.SRAM_RIDGE_POINT.toFixed(2)} FLOPs/B`;
+
+      svg.querySelectorAll(".rf-dot").forEach(dot => {
+        const r = pts[parseInt(dot.dataset.idx, 10)];
+        dot.addEventListener("mousemove", e => {
+          showTooltip(e, `<strong>${r.engine_name}</strong><br>${r.workload_name}<br>OI: ${r.operational_intensity.toFixed(2)} FLOPs/B<br>Roof: ${(r.attainable_gflops/1000).toFixed(2)} TFLOP/s<br>Energy: ${fmtSI(r.total_energy_pj)} pJ<br>Regime: ${r.bottleneck}`);
+        });
+        dot.addEventListener("mouseleave", hideTooltip);
+      });
+    }
+
+    function renderWorkloadMeta() {
+      document.getElementById("workload-meta-table").innerHTML = `
+        <table>
+          <thead><tr><th>Workload</th><th>Category</th><th class="num">Nominal MACs</th><th class="num">FLOP/MAC</th><th class="num">Footprint</th><th class="num">Comp. Miss Min</th><th class="num">Max Theor. OI</th><th class="num">Sparsity A / B</th></tr></thead>
+          <tbody>${state.workloads.map(w => `
+            <tr>
+              <td><strong>${w.name}</strong></td>
+              <td>${w.category}</td>
+              <td class="num">${fmtSI(w.nominal_macs)}</td>
+              <td class="num">${w.flops_per_mac}</td>
+              <td class="num">${fmtBytes(w.total_footprint_bytes)}</td>
+              <td class="num">${fmtBytes(w.compulsory_miss_bytes)}</td>
+              <td class="num">${w.theoretical_max_oi.toFixed(2)} FLOP/B</td>
+              <td class="num">${(w.sparsity_a * 100).toFixed(1)}% / ${(w.sparsity_b * 100).toFixed(1)}%</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    function renderEnergyCharts() {
+      const selWL = document.getElementById("energy-wl-select").value;
+      const group = state.results.filter(r => r.workload_name === selWL);
+      const maxE = Math.max(...group.map(r => r.total_energy_pj), 1);
+
+      // Stacked Energy SVG
+      const s = document.getElementById("energy-stack-svg");
+      let g = "";
+      const bw = 68, gap = 36, base = 250, top = 28, h = base - top;
+      group.forEach((r, i) => {
+        const x = 60 + i * (bw + gap);
+        const hMac = (r.mac_energy_pj / maxE) * h;
+        const hSram = (r.sram_energy_pj / maxE) * h;
+        const hDram = (r.dram_energy_pj / maxE) * h;
+        g += `<rect x="${x}" y="${base - hMac}" width="${bw}" height="${hMac}" fill="#38bdf8"/>`;
+        g += `<rect x="${x}" y="${base - hMac - hSram}" width="${bw}" height="${hSram}" fill="#a78bfa"/>`;
+        g += `<rect x="${x}" y="${base - hMac - hSram - hDram}" width="${bw}" height="${hDram}" fill="#f87171"/>`;
+        g += `<text x="${x + bw / 2}" y="${base - hMac - hSram - hDram - 6}" fill="#e6edf7" font-size="11" text-anchor="middle" font-family="monospace">${(r.total_energy_pj / 1e9).toFixed(2)}G</text>`;
+        g += `<text x="${x + bw / 2}" y="${base + 18}" fill="#8fa1bd" font-size="11" text-anchor="middle">${r.engine_name.split(" ")[0]}</text>`;
+      });
+      g += `<line x1="44" y1="${base}" x2="480" y2="${base}" stroke="#3b4d6e"/>`;
+      s.innerHTML = g;
+
+      // Traffic Amplification SVG
+      const a = document.getElementById("amp-svg");
+      const maxA = Math.max(1.5, ...group.map(r => r.traffic_amplification));
+      let ga = "";
+      const yOne = base - (1.0 / maxA) * h;
+      ga += `<line x1="44" y1="${yOne}" x2="480" y2="${yOne}" stroke="#34d399" stroke-dasharray="5,4" stroke-width="1.5"/>`;
+      ga += `<text x="478" y="${yOne - 5}" fill="#34d399" font-size="10" text-anchor="end" font-family="monospace">1.0× Compulsory Bound</text>`;
+      group.forEach((r, i) => {
+        const x = 60 + i * (bw + gap);
+        const bh = (r.traffic_amplification / maxA) * h;
+        const col = COLORS[r.engine_name];
+        ga += `<rect x="${x}" y="${base - bh}" width="${bw}" height="${bh}" fill="${col}" rx="4"/>`;
+        ga += `<text x="${x + bw / 2}" y="${base - bh - 6}" fill="#e6edf7" font-size="11" text-anchor="middle" font-family="monospace">${r.traffic_amplification.toFixed(2)}×</text>`;
+        ga += `<text x="${x + bw / 2}" y="${base + 18}" fill="#8fa1bd" font-size="11" text-anchor="middle">${r.engine_name.split(" ")[0]}</text>`;
+      });
+      ga += `<line x1="44" y1="${base}" x2="480" y2="${base}" stroke="#3b4d6e"/>`;
+      a.innerHTML = ga;
+
+      // pJ / MAC across all workloads
+      const pSvg = document.getElementById("pjmac-svg");
+      const maxPM = Math.max(...state.results.map(r => r.pj_per_mac), 1);
+      const logMax = Math.log10(maxPM * 1.4);
+      const logMin = -1; // 0.1 pJ/MAC
+      let gp = "";
+      const baseP = 215, topP = 25, hp = baseP - topP;
+      state.workloads.forEach((wl, wi) => {
+        const gx = 60 + wi * 215;
+        const sub = state.results.filter(r => r.workload_name === wl.name);
+        sub.forEach((r, ei) => {
+          const bx = gx + ei * 38;
+          const v = Math.max(0.1, r.pj_per_mac);
+          const bh = ((Math.log10(v) - logMin) / (logMax - logMin)) * hp;
+          gp += `<rect x="${bx}" y="${baseP - bh}" width="30" height="${bh}" fill="${COLORS[r.engine_name]}" rx="3"/>`;
+          gp += `<text x="${bx + 15}" y="${baseP - bh - 4}" fill="#cbd5e1" font-size="9" text-anchor="middle" font-family="monospace">${v >= 10 ? v.toFixed(0) : v.toFixed(1)}</text>`;
+        });
+        gp += `<text x="${gx + 70}" y="${baseP + 18}" fill="#8fa1bd" font-size="11" text-anchor="middle">${wl.name.split(" ")[0]}</text>`;
+      });
+      gp += `<line x1="44" y1="${baseP}" x2="900" y2="${baseP}" stroke="#3b4d6e"/>`;
+      gp += `<text x="16" y="120" fill="#8fa1bd" font-size="11" text-anchor="middle" transform="rotate(-90 16 120)">pJ / MAC (log)</text>`;
+      pSvg.innerHTML = gp;
+    }
+
+    function renderDataflow() {
+      const selWL = document.getElementById("flow-wl-select").value;
+      const g = state.results.filter(r => r.workload_name === selWL);
+      const gpu = g.find(r => r.engine_name.startsWith("GPU"));
+      const tpu = g.find(r => r.engine_name.startsWith("TPU"));
+      const npu = g.find(r => r.engine_name.startsWith("NPU"));
+      const ipu = g.find(r => r.engine_name.startsWith("IPU"));
+      if (!gpu) return;
+
+      // GPU
+      const ratio = gpu.extra_metrics.cache_ratio || 1.0;
+      document.getElementById("flow-gpu-note").textContent = gpu.dataflow_notes;
+      document.getElementById("flow-gpu-ratio").textContent = `${ratio.toFixed(2)}× L2`;
+      document.getElementById("flow-gpu-bar").style.width = `${Math.min(100, ratio * 20)}%`;
+      document.getElementById("flow-gpu-bar").style.background = ratio > 1 ? "#f87171" : "#34d399";
+      document.getElementById("flow-gpu-stats").textContent = `DRAM R+W: ${fmtSI(gpu.dram_reads + gpu.dram_writes)} · Energy: ${fmtSI(gpu.total_energy_pj)} pJ (${gpu.dram_energy_share_pct.toFixed(0)}% DRAM)`;
+
+      // TPU systolic wavefront
+      document.getElementById("flow-tpu-note").textContent = tpu.dataflow_notes;
+      document.getElementById("flow-tpu-cycle").textContent = `Wave ${simStep % 11}`;
+      let sHtml = "";
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+          const active = (r + c) === (simStep % 11);
+          sHtml += `<div class="cell ${active ? "active-mac" : "idle-mac"}">${active ? "MAC" : "W"}</div>`;
+        }
+      }
+      document.getElementById("systolic-grid").innerHTML = sHtml;
+      document.getElementById("flow-tpu-stats").textContent = `DRAM R+W: ${fmtSI(tpu.dram_reads + tpu.dram_writes)} · Savings vs GPU: ${tpu.energy_savings_pct_vs_gpu.toFixed(1)}%`;
+
+      // NPU bitmap
+      const sparsity = npu.extra_metrics.sparsity_a || 0;
+      document.getElementById("flow-npu-note").textContent = npu.dataflow_notes;
+      let nHtml = "";
+      for (let i = 0; i < 32; i++) {
+        const hash = ((i * 37 + 13) % 100) / 100;
+        const isZero = hash < sparsity;
+        nHtml += `<div class="cell ${isZero ? "skip-zero" : "npu-nz"}">${isZero ? "0" : "1"}</div>`;
+      }
+      document.getElementById("npu-bitmap").innerHTML = nHtml;
+      document.getElementById("flow-npu-stats").textContent = `Skipped: ${fmtSI(npu.skipped_macs)} MACs · Savings vs GPU: ${npu.energy_savings_pct_vs_gpu.toFixed(1)}%`;
+
+      // IPU BSP phase
+      const p = simStep % 3;
+      const phases = ["Compute", "Sync", "Exchange"];
+      document.getElementById("flow-ipu-phase").textContent = `Phase: ${phases[p]}`;
+      document.getElementById("flow-ipu-note").textContent = ipu.dataflow_notes;
+      [0, 1, 2].forEach(i => {
+        const el = document.getElementById(`bsp-${i}`);
+        el.style.borderColor = i === p ? "var(--ipu)" : "var(--border)";
+        el.style.background = i === p ? "rgba(167,139,250,0.18)" : "var(--surface)";
+      });
+      document.getElementById("flow-ipu-stats").textContent = `On-Chip Exchange: ${fmtSI(ipu.extra_metrics.exchange_reads || 0)} reads · Fits SRAM: ${ipu.extra_metrics.fits_on_chip_sram ? "Yes" : "Spill"}`;
+    }
+
+    function renderAuditTables() {
+      const a = state.audit;
+      const badge = document.getElementById("audit-summary-badge");
+      badge.textContent = `${a.all_passed ? "PASS" : "FAIL"} (${a.passed_count}/${a.total_checked} Invariants)`;
+      badge.className = "pill " + (a.all_passed ? "ok" : "warn");
+
+      document.getElementById("audit-table").innerHTML = `
+        <table>
+          <thead><tr><th>Workload</th><th>Engine</th><th>Energy Cons.</th><th>MAC Cons.</th><th>Comp. Miss Bound</th><th class="num">Traffic Amp.</th><th>Roofline Check</th><th>Status</th></tr></thead>
+          <tbody>${a.checks.map(c => `
+            <tr>
+              <td>${c.workload}</td>
+              <td>${c.engine}</td>
+              <td class="${c.energy_conservation ? "status-ok" : "status-fail"}">${c.energy_conservation ? "OK" : "FAIL"}</td>
+              <td class="${c.mac_conservation ? "status-ok" : "status-fail"}">${c.mac_conservation ? "OK" : "FAIL"}</td>
+              <td class="${c.compulsory_miss_bound ? "status-ok" : "status-fail"}">${c.compulsory_miss_bound ? "OK" : "FAIL"}</td>
+              <td class="num">${c.traffic_amplification.toFixed(2)}×</td>
+              <td class="${c.roofline_consistency ? "status-ok" : "status-fail"}">${c.roofline_consistency ? "OK" : "FAIL"}</td>
+              <td class="${c.passed ? "status-ok" : "status-fail"}">${c.passed ? "PASS" : "FAIL"}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+
+      document.getElementById("telemetry-table").innerHTML = `
+        <table>
+          <thead><tr><th>Workload</th><th>Engine</th><th class="num">Exec MACs</th><th class="num">Skipped</th><th class="num">DRAM R+W</th><th class="num">SRAM R+W</th><th class="num">Total Energy</th><th class="num">pJ/MAC</th><th class="num">OI</th><th>Regime</th><th>Time (ms)</th><th>Verdict</th></tr></thead>
+          <tbody>${state.results.map(r => `
+            <tr>
+              <td>${r.workload_name}</td>
+              <td><span class="dot" style="background:${COLORS[r.engine_name]};margin-right:6px;"></span>${r.engine_name}</td>
+              <td class="num">${fmtSI(r.executed_macs)}</td>
+              <td class="num">${fmtSI(r.skipped_macs)}</td>
+              <td class="num">${fmtSI(r.dram_reads + r.dram_writes)}</td>
+              <td class="num">${fmtSI(r.sram_reads + r.sram_writes)}</td>
+              <td class="num">${fmtSI(r.total_energy_pj)} pJ</td>
+              <td class="num">${r.pj_per_mac.toFixed(2)}</td>
+              <td class="num">${r.operational_intensity.toFixed(2)}</td>
+              <td>${r.bottleneck}</td>
+              <td class="num">${r.execution_time_ms.toFixed(2)}</td>
+              <td>${r.architectural_verdict}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    // Export helpers
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    document.getElementById("btn-json").onclick = () => {
+      if (state) downloadFile("heterodsa_results.json", JSON.stringify(state, null, 2), "application/json");
+    };
+    document.getElementById("btn-csv").onclick = () => {
+      if (!state) return;
+      const cols = ["workload_name","engine_name","nominal_macs","executed_macs","skipped_macs","dram_reads","dram_writes","sram_reads","sram_writes","total_energy_pj","pj_per_mac","operational_intensity","bottleneck","traffic_amplification","execution_time_ms","architectural_verdict"];
+      const csv = [cols.join(","), ...state.results.map(r => cols.map(c => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+      downloadFile("heterodsa_results.csv", csv, "text/csv");
+    };
+
+    // Tabs
+    document.querySelectorAll("button.tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("button.tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      };
+    });
+
+    // Event bindings
+    let debounceTimer = null;
+    sliderIds.forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        updateLabels();
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => runSimulation(false), 120);
+      });
+    });
+    document.getElementById("btn-reset").onclick = () => {
+      const defaults = {
+        dram_read_pj: 150, sram_read_pj: 1.0, mac_pj: 1.0,
+        hbm_bandwidth_gbps: 1500, peak_throughput_tflops: 100,
+        gnn_sparsity: 80, gpu_l2_mib: 24, tpu_vmem_mib: 24,
+        ipu_tile_count: 1472, npu_metadata_overhead_pct: 2.0,
+      };
+      Object.entries(defaults).forEach(([k, v]) => { document.getElementById(k).value = v; });
+      runSimulation(false);
+    };
+    document.getElementById("btn-kernel").onclick = () => runSimulation(true);
+    document.getElementById("energy-wl-select").addEventListener("change", renderEnergyCharts);
+    document.getElementById("flow-wl-select").addEventListener("change", renderDataflow);
+    document.getElementById("btn-step").onclick = () => { simStep++; renderDataflow(); };
+
+    // Initial load with real kernel timing off for instant boot
+    runSimulation(false);
+  </script>
+</body>
+</html>

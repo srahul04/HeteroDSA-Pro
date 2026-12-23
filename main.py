@@ -2,79 +2,34 @@
 HeteroDSA-Pro: Heterogeneous Domain-Specific Architecture Profiler
 ==================================================================
 
-Academic Orchestrator & Presentation Reporting Suite
-----------------------------------------------------
-This module serves as the entry point for **HeteroDSA-Pro**, a cycle-approximate
-mathematical hardware profiler comparing four distinct AI accelerator paradigms
-using real PyTorch tensor execution (CUDA on NVIDIA RTX 4050 when available,
-with graceful CPU fallback) and Hennessy & Patterson (*Computer Architecture:
-A Quantitative Approach*, 6th ed., Chapter 7) energy metrics.
-
-Core Chapter 7 Concepts Demonstrated (For Presentation Reference)
------------------------------------------------------------------
-
-1. **The Von Neumann Bottleneck & The 150:1 Energy Gap**
-   In conventional general-purpose architectures, instructions and operands must
-   repeatedly traverse the off-chip memory bus between DRAM and the processor.
-   At the modeled technology node:
-       - Arithmetic MAC operation:   1.0 pJ
-       - On-chip SRAM / VMEM read:   1.0 pJ
-       - Off-chip DRAM read:       150.0 pJ
-   Because a single DRAM read costs **150× more energy** than a MAC, total
-   system energy is dominated by data movement rather than computation.
-
-2. **Systolic Arrays & Weight-Stationary Dataflow (TPU)**
-   A systolic array (e.g., Google TPU's 128×128 MXU) arranges thousands of MAC
-   units in a regular 2D grid where data pulses rhythmically from neighbor to
-   neighbor. In **Weight-Stationary** dataflow, filter/matrix weights are loaded
-   from DRAM into on-chip VMEM (SRAM) *once* and held stationary inside the array
-   while activations stream across them—eliminating repeated DRAM refills and
-   amortizing memory energy across thousands of MACs.
-
-3. **Zero-Skipping Sparsity Execution (NPU — Slide 57)**
-   Many modern workloads (e.g., pruned networks, ReLU activations, Graph Neural
-   Network adjacency matrices) contain large fractions of zeros (up to 80%+).
-   A dense engine wastes both arithmetic energy and memory bandwidth multiplying
-   by zero. A **Zero-Skipping NPU** maintains compact metadata/bitmaps to detect
-   zeros before execution and skips *both* the MAC operation *and* its operand
-   memory read, yielding energy reductions proportional to sparsity.
-
-4. **Bulk Synchronous Parallel (BSP) & Distributed SRAM Exchange (IPU)**
-   Instead of relying on a small cache hierarchy backed by off-chip DRAM, a
-   **BSP multi-tile processor** (e.g., Graphcore IPU-class) integrates massive
-   on-chip SRAM (~897 MiB across 1,472 tiles). Computation proceeds in three
-   deterministic phases:
-       (a) *Compute*: Each tile processes its local SRAM shard independently.
-       (b) *Sync*: All tiles synchronize at a global hardware barrier.
-       (c) *Exchange*: Tiles transfer activations/messages directly across the
-           on-chip interconnect (SRAM-to-SRAM) without hitting DRAM.
-
-5. **The Roofline Model**
-   Operational Intensity (OI = FLOPs / Byte_from_DRAM) characterizes whether a
-   kernel is limited by memory bandwidth or peak compute:
-       - OI < Ridge Point  → **Memory-Bound** (e.g., DLRM embeddings, Attention)
-       - OI ≥ Ridge Point  → **Compute-Bound** (e.g., dense ResNet Conv2D)
-
+Academic Orchestrator & CLI Presentation Suite
+----------------------------------------------
 Usage:
-------
     python main.py
+    python main.py --audit
+    python main.py --json
+    python main.py --no-kernel
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 from collections import defaultdict
-from typing import Dict, List
+from typing import Any, Dict, List
 
-import torch
-
-from config import HardwareConstants
+from config import DEFAULT_CONFIG
 from hardware_engines import build_all_engines
 from profiler import ProfileResult, RooflineProfiler
-from workloads import build_all_workloads
+from workloads import HAS_TORCH, build_all_workloads
+
+if HAS_TORCH:
+    import torch
+else:  # pragma: no cover
+    torch = None  # type: ignore[assignment]
 
 
 def _format_count(value: float) -> str:
-    """Format large integer counters cleanly with SI suffixes (K, M, G, T)."""
     abs_val = abs(value)
     if abs_val >= 1e12:
         return f"{value / 1e12:.2f} T"
@@ -88,7 +43,6 @@ def _format_count(value: float) -> str:
 
 
 def _format_energy_pj(energy_pj: float) -> str:
-    """Format energy in pico-Joules using compact scientific/SI notation."""
     if energy_pj >= 1e12:
         return f"{energy_pj / 1e12:.2f} T pJ"
     if energy_pj >= 1e9:
@@ -98,42 +52,46 @@ def _format_energy_pj(energy_pj: float) -> str:
     return f"{energy_pj:,.0f} pJ"
 
 
-def select_device() -> torch.device:
-    """Select CUDA GPU (e.g., RTX 4050) when available, otherwise fall back to CPU."""
-    if torch.cuda.is_available():
+def select_device() -> Any:
+    """Select CUDA GPU when PyTorch + CUDA are available, else CPU / NumPy fallback."""
+    if HAS_TORCH and torch.cuda.is_available():
         return torch.device("cuda:0")
-    return torch.device("cpu")
+    if HAS_TORCH:
+        return torch.device("cpu")
+    return None
 
 
-def print_header(device: torch.device) -> None:
-    """Print the academic configuration header and hardware baseline parameters."""
-    if device.type == "cuda":
-        device_label = f"{torch.cuda.get_device_name(device)} (CUDA {torch.version.cuda})"
+def print_header(device: Any) -> None:
+    if HAS_TORCH and isinstance(device, torch.device) and device.type == "cuda":
+        device_label = f"{torch.cuda.get_device_name(device)} (PyTorch {torch.__version__}, CUDA {torch.version.cuda})"
+    elif HAS_TORCH:
+        device_label = f"CPU (PyTorch {torch.__version__}; CUDA not available)"
     else:
-        device_label = "CPU Fallback (CUDA not detected in current environment)"
+        import numpy as np
 
-    banner = "=" * 112
+        device_label = f"CPU Fallback (NumPy {np.__version__}; PyTorch not installed)"
+
+    banner = "=" * 124
     print(banner)
-    print("  HeteroDSA-Pro  |  Heterogeneous Domain-Specific Architecture Profiler (H&P Ch. 7)")
+    print("  HeteroDSA-Pro  |  Heterogeneous Domain-Specific Architecture Profiler (H&P Ch. 7 - Audited Edition)")
     print(banner)
-    print(f"  PyTorch Version : {torch.__version__}")
     print(f"  Compute Device  : {device_label}")
-    for line in HardwareConstants.summary().splitlines():
+    for line in DEFAULT_CONFIG.summary().splitlines():
         print(f"  {line}")
     print(banner)
     print()
 
 
 def print_markdown_table(results: List[ProfileResult]) -> None:
-    """Render an academic-style Markdown comparison table to the terminal."""
     headers = [
         "Workload",
         "Engine",
-        "MACs",
-        "DRAM Reads",
-        "SRAM Reads",
-        "Total Energy (pJ)",
-        "OI (Ops/B)",
+        "Exec MACs",
+        "DRAM R+W",
+        "SRAM R+W",
+        "Amp.x",
+        "Total Energy",
+        "OI (FLOP/B)",
         "Roofline",
         "Architectural Verdict",
     ]
@@ -144,8 +102,9 @@ def print_markdown_table(results: List[ProfileResult]) -> None:
                 r.workload_name,
                 r.engine_name,
                 _format_count(r.executed_macs),
-                _format_count(r.dram_reads),
-                _format_count(r.sram_reads),
+                _format_count(r.dram_reads + r.dram_writes),
+                _format_count(r.sram_reads + r.sram_writes),
+                f"{r.traffic_amplification:.2f}x",
                 _format_energy_pj(r.total_energy_pj),
                 f"{r.operational_intensity:.2f}",
                 r.bottleneck,
@@ -153,7 +112,6 @@ def print_markdown_table(results: List[ProfileResult]) -> None:
             ]
         )
 
-    # Calculate per-column widths for aligned terminal Markdown rendering
     col_widths = [len(h) for h in headers]
     for row in rows:
         for idx, cell in enumerate(row):
@@ -177,7 +135,6 @@ def print_markdown_table(results: List[ProfileResult]) -> None:
 
 
 def print_winner_summary(results: List[ProfileResult]) -> None:
-    """Print the lowest-energy (most efficient) architecture per workload."""
     grouped: Dict[str, List[ProfileResult]] = defaultdict(list)
     for r in results:
         grouped[r.workload_name].append(r)
@@ -188,40 +145,71 @@ def print_winner_summary(results: List[ProfileResult]) -> None:
         winner = min(group, key=lambda x: x.total_energy_pj)
         gpu = next((x for x in group if x.engine_name.startswith("GPU")), winner)
         reduction = (1.0 - winner.total_energy_pj / gpu.total_energy_pj) * 100.0
-        dram_pct = (winner.dram_energy_pj / winner.total_energy_pj) * 100.0
         print(
             f"- **{workload_name}** -> **{winner.engine_name}** | "
             f"Energy: {_format_energy_pj(winner.total_energy_pj)} "
-            f"({reduction:.1f}% lower than GPU; {dram_pct:.1f}% DRAM share) | "
+            f"({reduction:.1f}% lower than GPU; {winner.dram_energy_share_pct:.1f}% DRAM share; "
+            f"{winner.pj_per_mac:.2f} pJ/MAC) | "
             f"Kernel Time: {winner.execution_time_ms:.2f} ms"
         )
     print()
-    print(
-        "Note: Total Energy (pJ) strictly follows H&P Ch. 7 constants "
-        "(MAC = 1 pJ, SRAM/VMEM = 1 pJ, DRAM = 150 pJ). Kernel Time reflects "
-        "actual PyTorch tensor execution on the active device."
-    )
+
+
+def print_audit_report(audit: Dict[str, Any]) -> None:
+    status = "PASS" if audit["all_passed"] else "FAIL"
+    print(f"### Mathematical & Physical Audit Report: {status} ({audit['passed_count']}/{audit['total_checked']})")
+    print()
+    for c in audit["checks"]:
+        mark = "OK" if c["passed"] else "FAIL"
+        print(
+            f"  [{mark}] {c['workload']} | {c['engine']} | "
+            f"E_cons={c['energy_conservation']} | MAC_cons={c['mac_conservation']} | "
+            f"CompMiss={c['compulsory_miss_bound']} ({c['traffic_amplification']:.2f}x) | "
+            f"Roofline={c['roofline_consistency']}"
+        )
+    print()
 
 
 def main() -> None:
-    """Orchestrate workload generation, simulation, Roofline profiling, and reporting."""
-    device = select_device()
-    print_header(device)
+    parser = argparse.ArgumentParser(description="HeteroDSA-Pro Hardware Architecture Profiler")
+    parser.add_argument("--audit", action="store_true", help="Print formal mathematical audit report")
+    parser.add_argument("--json", action="store_true", help="Output JSON instead of Markdown tables")
+    parser.add_argument("--no-kernel", action="store_true", help="Skip live tensor kernel timing (analytical only)")
+    parser.add_argument("--sparsity", type=float, default=0.80, help="GNN adjacency sparsity [0.0, 0.99]")
+    args = parser.parse_args()
 
-    workloads = build_all_workloads(device)
-    engines = build_all_engines(device)
-    profiler = RooflineProfiler(HardwareConstants)
+    device = select_device()
+    workloads = build_all_workloads(device, gnn_sparsity=args.sparsity)
+    engines = build_all_engines(device, config=DEFAULT_CONFIG)
+    profiler = RooflineProfiler(DEFAULT_CONFIG)
 
     all_results: List[ProfileResult] = []
     for workload in workloads:
         for engine in engines:
-            telemetry = engine.execute(workload)
-            result = profiler.profile(telemetry)
-            all_results.append(result)
+            telemetry = engine.execute(workload, run_real_kernel=not args.no_kernel)
+            all_results.append(profiler.profile(telemetry))
 
     profiler.annotate_verdicts(all_results)
+    audit = profiler.audit_invariants(all_results)
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "config": DEFAULT_CONFIG.to_dict(),
+                    "results": [r.to_dict() for r in all_results],
+                    "audit": audit,
+                },
+                indent=2,
+            )
+        )
+        return
+
+    print_header(device)
     print_markdown_table(all_results)
     print_winner_summary(all_results)
+    if args.audit:
+        print_audit_report(audit)
 
 
 if __name__ == "__main__":
