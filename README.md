@@ -2,16 +2,16 @@
 
 A Domain-Specific Architecture (DSA) profiler, mathematical auditor, and interactive Roofline workbench based on Hennessy & Patterson (*Computer Architecture: A Quantitative Approach*, 6th ed., Chapter 7).
 
-It compares **4 AI workloads x 4 accelerator paradigms** (GPU, TPU, NPU, IPU) using real **PyTorch CUDA** kernels (with automatic NumPy fallback), analytical energy/memory models, and formal conservation-law checks.
+It compares **4 AI workloads x 4 accelerator paradigms** (GPU, TPU, NPU, IPU) using real **PyTorch CUDA** kernels (with automatic NumPy fallback), analytical energy/memory models, and 16 formal conservation-law checks.
 
-## Key Concepts Modeled
+## Key Concepts
 - **150:1 Energy Gap**: `MAC = 1.0 pJ`, `SRAM/VMEM = 1.0 pJ`, `DRAM = 150.0 pJ` (per 4B word, aligned with Horowitz 2014).
 - **Roofline Model**: `HBM = 1500 GB/s`, `SRAM = 5000 GB/s`, `Peak = 100 TFLOP/s` -> HBM ridge point = **66.67 FLOPs/B**.
 - **Architectures**:
   - **GPU (Dense SIMT)**: 24 MiB L2 cache, dense execution with capacity-spill refills.
   - **TPU (Systolic WS)**: 128x128 MXU + 24 MiB VMEM, weight-stationary reuse.
   - **NPU (Zero-Skip)**: 16 MiB SRAM + 2% metadata overhead, per-operand zero skipping.
-  - **IPU (BSP Exchange)**: 1472 tiles x 624 KiB (~897 MiB SRAM), on-chip Compute -> Sync -> Exchange.
+  - **IPU (BSP Exchange)**: 1472 tiles x 624 KiB (~897 MiB SRAM), Compute -> Sync -> Exchange.
 
 ## Verified Results (RTX 3050 Laptop GPU, PyTorch 2.6.0+cu124)
 
@@ -22,7 +22,71 @@ It compares **4 AI workloads x 4 accelerator paradigms** (GPU, TPU, NPU, IPU) us
 | **GNN_Sparse (80% Zero)** | NPU (Zero-Skip) | `1.03 G pJ` | -78.0% | 0.48 | 71.00 | Compute-Bound | 1.32 ms |
 | **DLRM_Embedding (Gather)** | TPU (Systolic WS) | `2.30 G pJ` | -4.0% | 136.97 | 0.28 | Memory-Bound | 1.65 ms |
 
-Formal audit status: **PASS (16/16 invariants)** (energy conservation, MAC conservation, compulsory-miss bound, Roofline consistency).
+Formal audit status: **PASS (16/16 invariants)** | Unit tests: **PASS (9/9)**.
+
+---
+
+## Step-by-Step Execution
+
+### Option A: Run with Docker (Easiest, No Setup Needed)
+Requires Docker Desktop installed and running.
+
+```powershell
+# 1. Clone repo
+git clone https://github.com/srahul04/HeteroDSA-Pro.git
+cd HeteroDSA-Pro
+
+# 2. Build and start Web UI
+docker compose up --build
+```
+*(Or without compose: `docker build -t heterodsa-pro .` then `docker run --rm -p 8000:8000 heterodsa-pro`)*
+
+```powershell
+# 3. Open in browser
+# http://localhost:8000
+
+# 4. Optional: run CLI audit & tests inside Docker
+docker run --rm heterodsa-pro python main.py --audit
+docker run --rm heterodsa-pro python -m unittest discover -s tests -v
+```
+
+### Option B: Run Locally with Python
+
+```powershell
+# 1. Clone repo
+git clone https://github.com/srahul04/HeteroDSA-Pro.git
+cd HeteroDSA-Pro
+
+# 2. Install dependencies
+pip install -r requirements.txt
+
+# 3. Optional: enable NVIDIA CUDA GPU timing
+pip install torch --index-url https://download.pytorch.org/whl/cu124
+
+# 4. Start Web UI (or double-click run_ui.bat on Windows)
+python server.py
+# Open http://127.0.0.1:8000
+
+# 5. Run CLI profiler + formal 16/16 audit
+python main.py --audit
+
+# 6. Run automated verification tests
+python -m unittest discover -s tests -v
+```
+
+---
+
+## Project Files (Commented)
+- `config.py`: Hardware constants and `HardwareConfig` dataclass.
+- `workloads.py`: CNN, LLM Attention, GNN Sparse, and DLRM Embedding generators (PyTorch + NumPy fallback).
+- `hardware_engines.py`: GPU, TPU, NPU, and IPU simulators.
+- `profiler.py`: Energy, Roofline, and formal invariant audit engine.
+- `main.py`: CLI profiler (`--audit`, `--json`, `--sparsity`, `--no-kernel`).
+- `server.py` + `static/index.html`: FastAPI backend and interactive 3-step Web UI.
+- `tests/test_verification.py`: 9 unit tests covering geometry, conservation, and monotonicity.
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore`: Containerized reproducible execution.
+- `step-by-step.doc`: Printable submission walkthrough document.
+- `run_ui.bat`: One-click Windows launcher.
 
 ## Key Audit Fixes
 - Enforced compulsory-miss lower bound (`>= 1.0x unique_rows`) in `IPUBSPEngine` for DLRM cold starts.
@@ -32,32 +96,4 @@ Formal audit status: **PASS (16/16 invariants)** (energy conservation, MAC conse
 - Corrected DLRM embedding reduction to `1 FLOP/element` (add, not FMA).
 - Added CUDA warmup + sync before kernel timing.
 
-## Project Structure
-- `config.py`: Hardware constants and `HardwareConfig` dataclass.
-- `workloads.py`: CNN, LLM Attention, GNN Sparse, and DLRM Embedding generators (PyTorch + NumPy).
-- `hardware_engines.py`: GPU, TPU, NPU, and IPU simulators.
-- `profiler.py`: Energy, Roofline, and formal invariant audit engine.
-- `main.py`: CLI profiler (`--audit`, `--json`, `--sparsity`, `--no-kernel`).
-- `server.py` + `static/index.html`: FastAPI server and interactive dashboard UI.
-- `tests/test_verification.py`: Unit test suite covering geometry, conservation, and monotonicity.
-
-## Setup & Usage
-
-```powershell
-# Install dependencies
-pip install -r requirements.txt
-
-# Optional: PyTorch with CUDA 12.4
-pip install torch --index-url https://download.pytorch.org/whl/cu124
-
-# Run CLI profiler + formal audit
-python main.py --audit
-
-# Run interactive web UI at http://127.0.0.1:8000
-python server.py
-
-# Run verification tests
-python -m unittest discover -s tests -v
-```
-
-> Note: Kernel timings (`ms`) are real PyTorch/CUDA measurements. Memory and energy counters are analytical H&P Ch. 7 models, not cycle-accurate RTL traces.
+> Note: Kernel timings (`ms`) are real PyTorch/CUDA measurements when PyTorch CUDA is installed. Memory and energy counters are analytical H&P Ch. 7 models, not cycle-accurate RTL traces.

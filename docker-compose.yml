@@ -1,0 +1,7 @@
+services:
+  heterodsa:
+    build: .
+    container_name: heterodsa-pro
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
