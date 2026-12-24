@@ -18,5 +18,5 @@ COPY README.md ./
 
 EXPOSE 8000
 
-# Start FastAPI web server (accessible at http://localhost:8000)
-CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]
+# Start FastAPI web server and print the exact browser URL for Windows/macOS/Linux
+CMD ["sh", "-c", "echo '========================================' && echo '  HeteroDSA-Pro Web UI is READY!' && echo '  Open in browser: http://localhost:8000' && echo '  (Do NOT click http://0.0.0.0:8000)' && echo '========================================' && exec uvicorn server:app --host 0.0.0.0 --port 8000"]
