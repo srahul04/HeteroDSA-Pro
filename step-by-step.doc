@@ -11,10 +11,11 @@ GitHub Repository: https://github.com/srahul04/HeteroDSA-Pro\par
 \pard\sa80 - When PyTorch + CUDA is installed, real GPU kernel timings (ms) are measured on the active NVIDIA GPU.\line
 - In Docker or CPU-only environments, it automatically uses the NumPy fallback with identical shapes, MAC/FLOP counts, energy results, and 16/16 audit checks.\par
 
-\pard\sb160\sa80\b\fs28\cf2 Professor's Note: Reliable Setup & Alternatives\b0\fs22\cf1\par
-\pard\sa60 1. \b Docker (Recommended):\b0  Run \f1\fs20 docker compose up --build\f0\fs22  and open \f1\fs20 http://localhost:8000\f0\fs22  (use port 8080 if 8000 is busy).\line
-2. \b GitHub ZIP + Local Python (if Git or Docker is unavailable):\b0  Click Code -> Download ZIP, extract, run \f1\fs20 pip install -r requirements.txt\f0\fs22  and \f1\fs20 python server.py\f0\fs22 , then open \f1\fs20 http://127.0.0.1:8000\f0\fs22 .\line
-3. \b CLI Only (no browser needed):\b0  Run \f1\fs20 python main.py --audit\f0\fs22  or \f1\fs20 docker run --rm heterodsa-pro python main.py --audit --no-kernel\f0\fs22 .\par
+\pard\sb160\sa80\b\fs28\cf2 Professor's Note\b0\fs22\cf1\par
+\pard\sa60 First, download the project (\f1\fs20 git clone https://github.com/srahul04/HeteroDSA-Pro.git\f0\fs22  or Code -> Download ZIP) and open a terminal inside the \f1\fs20 HeteroDSA-Pro\f0\fs22  folder. Then choose one option:\line
+1. \b Docker (Recommended):\b0  Start Docker Desktop, run \f1\fs20 docker compose up --build\f0\fs22 , and open \f1\fs20 http://localhost:8000\f0\fs22  (use port 8080 if 8000 is busy).\line
+2. \b Local Python:\b0  Run \f1\fs20 pip install -r requirements.txt\f0\fs22  and \f1\fs20 python server.py\f0\fs22  (or \f1\fs20 run_ui.bat\f0\fs22 ), then open \f1\fs20 http://127.0.0.1:8000\f0\fs22 .\line
+3. \b CLI Mode (no browser):\b0  Run \f1\fs20 python main.py --audit\f0\fs22  or \f1\fs20 docker run --rm heterodsa-pro python main.py --audit --no-kernel\f0\fs22 .\par
 
 \pard\sb160\sa80\b\fs28\cf2 2. Option A: Run with Docker (Easiest, No Python Setup)\b0\fs22\cf1\par
 \pard\sa80\b Prerequisites:\b0  Docker Desktop installed and running.\par

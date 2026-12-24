@@ -26,15 +26,15 @@ Formal audit status: **PASS (16/16 invariants)** | Unit tests: **PASS (9/9)**.
 
 ---
 
-## Professor's Note (Reliable Setup & Alternatives)
-To ensure reliable execution on any machine or network, three options are provided:
+## Professor's Note
+First, download the project using either **Git** or **ZIP**:
+- **Git Clone:** `git clone https://github.com/srahul04/HeteroDSA-Pro.git` then `cd HeteroDSA-Pro`
+- **ZIP Download (if Git fails):** Click the green **Code -> Download ZIP** button on GitHub, extract it, and open a terminal inside the extracted folder.
 
-1. **Docker (Recommended - zero local Python setup)**:
-   - Run `docker compose up --build` and open `http://localhost:8000` (if port `8000` is busy, run `docker run --rm -p 8080:8000 heterodsa-pro` and open `http://localhost:8080`).
-2. **Local Python + ZIP Download (Alternative if Git or Docker is unavailable)**:
-   - Click the green **Code -> Download ZIP** button on GitHub, extract the folder, run `pip install -r requirements.txt`, then run `python server.py` (or double-click `run_ui.bat` on Windows) and open `http://127.0.0.1:8000`.
-3. **Terminal / CLI Mode (Alternative without a browser)**:
-   - Run `python main.py --audit` locally or `docker run --rm heterodsa-pro python main.py --audit --no-kernel` in Docker to print the full 4x4 energy/Roofline table and 16/16 math audit.
+After you are inside the project folder, choose one way to run it:
+1. **Docker (Recommended):** Start Docker Desktop, run `docker compose up --build`, and open `http://localhost:8000` (if port `8000` is busy, run `docker run --rm -p 8080:8000 heterodsa-pro` and open `http://localhost:8080`).
+2. **Local Python:** Run `pip install -r requirements.txt`, then run `python server.py` (or double-click `run_ui.bat` on Windows) and open `http://127.0.0.1:8000`.
+3. **CLI Mode (no browser):** Run `python main.py --audit` locally or `docker run --rm heterodsa-pro python main.py --audit --no-kernel` in Docker.
 
 ---
 
