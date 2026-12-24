@@ -26,6 +26,18 @@ Formal audit status: **PASS (16/16 invariants)** | Unit tests: **PASS (9/9)**.
 
 ---
 
+## Professor's Note (Reliable Setup & Alternatives)
+To ensure reliable execution on any machine or network, three options are provided:
+
+1. **Docker (Recommended - zero local Python setup)**:
+   - Run `docker compose up --build` and open `http://localhost:8000` (if port `8000` is busy, run `docker run --rm -p 8080:8000 heterodsa-pro` and open `http://localhost:8080`).
+2. **Local Python + ZIP Download (Alternative if Git or Docker is unavailable)**:
+   - Click the green **Code -> Download ZIP** button on GitHub, extract the folder, run `pip install -r requirements.txt`, then run `python server.py` (or double-click `run_ui.bat` on Windows) and open `http://127.0.0.1:8000`.
+3. **Terminal / CLI Mode (Alternative without a browser)**:
+   - Run `python main.py --audit` locally or `docker run --rm heterodsa-pro python main.py --audit --no-kernel` in Docker to print the full 4x4 energy/Roofline table and 16/16 math audit.
+
+---
+
 ## Step-by-Step Execution
 
 ### Option A: Run with Docker (Easiest, No Setup Needed)
