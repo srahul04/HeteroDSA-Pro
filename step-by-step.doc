@@ -71,7 +71,7 @@ DLRM_Embedding (Gather)   -> TPU (Systolic WS) | 2.30 G pJ ( -4.0%) | 136.97 pJ/
 \pard\sa120 Verification Status: 9/9 Unit Tests PASS | 16/16 Conservation Audit Invariants PASS.\par
 
 \pard\sb160\sa80\b\fs28\cf2 7. Troubleshooting\b0\fs22\cf1\par
-\pard\sa60 - \b ERR_ADDRESS_INVALID (0.0.0.0:8000):\b0  Do not click 0.0.0.0 in the terminal. Open \f1\fs20 http://localhost:8000\f0\fs22  or \f1\fs20 http://127.0.0.1:8000\f0\fs22  in your browser.\line
+\pard\sa60 - \b ERR_ADDRESS_INVALID (0.0.0.0:8000):\b0  Open \f1\fs20 http://localhost:8000\f0\fs22  or \f1\fs20 http://127.0.0.1:8000\f0\fs22  in your browser.\line
 - \b git clone "protocol 'https' is not supported":\b0  On GitHub, click the green Code button -> Download ZIP, extract it, and run Docker or Python inside that folder.\line
 - \b ModuleNotFoundError: No module named 'numpy' or 'torch':\b0  Use the Python where packages are installed, or run via Docker (Option A) which has everything preinstalled.\line
 - \b Port 8000 already in use:\b0  Stop any running server or run Docker on another port: \f1\fs20 docker run --rm -p 8080:8000 heterodsa-pro\f0\fs22  and open \f1\fs20 http://localhost:8080\f0\fs22 .\par

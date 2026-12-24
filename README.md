@@ -42,7 +42,7 @@ docker compose up --build
 *(Or without compose: `docker build -t heterodsa-pro .` then `docker run --rm -p 8000:8000 heterodsa-pro`)*
 
 ```powershell
-# 3. Open in browser (do NOT click http://0.0.0.0:8000 on Windows)
+# 3. Open in browser
 # http://localhost:8000
 
 # 4. Optional: run CLI audit & tests inside Docker
