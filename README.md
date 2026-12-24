@@ -27,18 +27,6 @@ Formal audit status: **PASS (16/16 invariants)** | Unit tests: **PASS (9/9)**.
 ---
 
 ## Professor's Note
-First, download the project using either **Git** or **ZIP**:
-- **Git Clone:** `git clone https://github.com/srahul04/HeteroDSA-Pro.git` then `cd HeteroDSA-Pro`
-- **ZIP Download (if Git fails):** Click the green **Code -> Download ZIP** button on GitHub, extract it, and open a terminal inside the extracted folder.
-
-After you are inside the project folder, choose one way to run it:
-1. **Docker (Recommended):** Start Docker Desktop, run `docker compose up --build`, and open `http://localhost:8000` (if port `8000` is busy, run `docker run --rm -p 8080:8000 heterodsa-pro` and open `http://localhost:8080`).
-2. **Local Python:** Run `pip install -r requirements.txt`, then run `python server.py` (or double-click `run_ui.bat` on Windows) and open `http://127.0.0.1:8000`.
-3. **CLI Mode (no browser):** Run `python main.py --audit` locally or `docker run --rm heterodsa-pro python main.py --audit --no-kernel` in Docker.
-
----
-
-## Step-by-Step Execution
 
 ### Option A: Run with Docker (Easiest, No Setup Needed)
 Requires Docker Desktop installed and running.
