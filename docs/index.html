@@ -117,6 +117,15 @@
     .cell.off { background: #1c273b; color: #526583; }
     .cell.nz { background: var(--npu); color: #042016; font-weight: 800; }
     .cell.z { background: #121a2a; border: 1px dashed #334155; color: #526583; }
+    .cell.ipu-c { background: var(--ipu); color: #140a2e; font-weight: 800; }
+    .cell.ipu-s { background: #f59e0b; color: #1f1202; font-weight: 800; }
+    .cell.ipu-x { background: #38bdf8; color: #051320; font-weight: 800; }
+    .bsp-btn {
+      padding: 5px 6px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--muted); font-size: 10.5px; font-weight: 700; cursor: pointer;
+    }
+    .bsp-btn.active { border-color: var(--ipu); background: rgba(167,139,250,0.22); color: #e9d5ff; }
+    .arch.hl { box-shadow: 0 0 0 2px var(--tpu); }
     .bar-track { height: 9px; background: #0a0f1a; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
 
@@ -256,31 +265,32 @@
       </div>
 
       <div class="arch-grid">
-        <div class="arch" style="border-top:3px solid var(--gpu);">
+        <div class="arch" id="card-gpu" style="border-top:3px solid var(--gpu);">
           <div class="panel-head"><strong style="color:var(--gpu);font-size:13px;">GPU · Dense SIMT</strong><span class="pill">L2 24 MiB</span></div>
           <div class="bar-track"><div id="gpu-bar" class="bar-fill"></div></div>
           <div id="gpu-stat" style="font-size:11px;font-family:var(--mono);color:var(--muted);"></div>
         </div>
 
-        <div class="arch" style="border-top:3px solid var(--tpu);">
+        <div class="arch" id="card-tpu" style="border-top:3px solid var(--tpu);">
           <div class="panel-head"><strong style="color:var(--tpu);font-size:13px;">TPU · Systolic WS</strong><span id="tpu-wave" class="pill">Wave 0</span></div>
           <div id="tpu-grid" class="mini-grid" style="grid-template-columns:repeat(6,16px);"></div>
           <div id="tpu-stat" style="font-size:11px;font-family:var(--mono);color:var(--muted);"></div>
         </div>
 
-        <div class="arch" style="border-top:3px solid var(--npu);">
+        <div class="arch" id="card-npu" style="border-top:3px solid var(--npu);">
           <div class="panel-head"><strong style="color:var(--npu);font-size:13px;">NPU · Zero-Skip</strong><span class="pill">Bitmap</span></div>
           <div id="npu-grid" class="mini-grid" style="grid-template-columns:repeat(8,16px);"></div>
           <div id="npu-stat" style="font-size:11px;font-family:var(--mono);color:var(--muted);"></div>
         </div>
 
-        <div class="arch" style="border-top:3px solid var(--ipu);">
+        <div class="arch" id="card-ipu" style="border-top:3px solid var(--ipu);">
           <div class="panel-head"><strong style="color:var(--ipu);font-size:13px;">IPU · BSP SRAM</strong><span id="ipu-phase" class="pill">Compute</span></div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center;font-size:10.5px;font-weight:700;">
-            <div id="bsp-0" class="pill">Compute</div>
-            <div id="bsp-1" class="pill">Sync</div>
-            <div id="bsp-2" class="pill">Exchange</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+            <button id="bsp-0" class="bsp-btn active" type="button">Compute</button>
+            <button id="bsp-1" class="bsp-btn" type="button">Sync</button>
+            <button id="bsp-2" class="bsp-btn" type="button">Exchange</button>
           </div>
+          <div id="ipu-grid" class="mini-grid" style="grid-template-columns:repeat(6,16px);"></div>
           <div id="ipu-stat" style="font-size:11px;font-family:var(--mono);color:var(--muted);"></div>
         </div>
       </div>
@@ -612,6 +622,8 @@
         const hS = (r.sram_energy_pj / maxE) * h;
         const hD = (r.dram_energy_pj / maxE) * h;
         const topY = base - hM - hS - hD;
+        const engKey = r.engine_name.split(" ")[0].toLowerCase();
+        g += `<g class="ebar" data-i="${i}" data-eng="${engKey}" style="cursor:pointer;">`;
         g += `<rect x="${x}" y="${base - hM}" width="${bw}" height="${hM}" fill="#38bdf8"/>`;
         g += `<rect x="${x}" y="${base - hM - hS}" width="${bw}" height="${hS}" fill="#a78bfa"/>`;
         g += `<rect x="${x}" y="${topY}" width="${bw}" height="${hD}" fill="#f87171"/>`;
@@ -619,9 +631,17 @@
         g += `<text x="${x + bw/2}" y="${topY - 17}" fill="${i === 0 ? "#f59e0b" : "#34d399"}" font-size="11" font-weight="800" text-anchor="middle" font-family="monospace">${tag}</text>`;
         g += `<text x="${x + bw/2}" y="${topY - 4}" fill="#f1f5f9" font-size="11" text-anchor="middle" font-family="monospace">${(r.total_energy_pj/1e9).toFixed(2)}G</text>`;
         g += `<text x="${x + bw/2}" y="${base + 18}" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle">${r.engine_name.split(" ")[0]}</text>`;
+        g += `</g>`;
       });
       g += `<line x1="36" y1="${base}" x2="510" y2="${base}" stroke="#334155"/>`;
       svg.innerHTML = g;
+
+      svg.querySelectorAll(".ebar").forEach(el => {
+        const r = group[parseInt(el.dataset.i, 10)];
+        el.onmousemove = e => showTT(e, `<strong>${r.engine_name}</strong><br>MAC: ${fmtSI(r.mac_energy_pj)} pJ<br>SRAM: ${fmtSI(r.sram_energy_pj)} pJ<br>DRAM: ${fmtSI(r.dram_energy_pj)} pJ<br>Click to inspect flow`);
+        el.onmouseleave = hideTT;
+        el.onclick = () => focusChip(el.dataset.eng);
+      });
     }
 
     function renderRoofline(selWL) {
@@ -661,9 +681,19 @@
       g += `<text x="${pad.l + 8}" y="${pad.t + 14}" fill="#f87171" font-size="10" font-weight="700">Memory-Bound</text>`;
       g += `<text x="${pad.l + pw - 8}" y="${pad.t + 14}" fill="#34d399" font-size="10" font-weight="700" text-anchor="end">Compute-Bound</text>`;
 
+      const seen = {};
       state.results.forEach((r, i) => {
         const act = r.workload_name === selWL;
-        g += `<circle class="rf" data-i="${i}" cx="${sx(r.operational_intensity)}" cy="${sy(r.attainable_gflops)}" r="${act ? 8 : 4.5}" opacity="${act ? 1 : 0.3}" fill="${COLORS[r.engine_name]}" stroke="#0b101b" stroke-width="2" style="cursor:pointer;"/>`;
+        const px = sx(r.operational_intensity);
+        const py = sy(r.attainable_gflops);
+        const key = `${px.toFixed(0)},${py.toFixed(0)}`;
+        const count = seen[key] || 0;
+        seen[key] = count + 1;
+        // Small visual offset when engines share exact Roofline coordinates (e.g. TPU & IPU)
+        const offsets = [[0, 0], [6, -5], [-6, 5], [6, 5]];
+        const [dx, dy] = offsets[count % offsets.length];
+        const engKey = r.engine_name.split(" ")[0].toLowerCase();
+        g += `<circle class="rf" data-i="${i}" data-eng="${engKey}" cx="${(px + dx).toFixed(1)}" cy="${(py + dy).toFixed(1)}" r="${act ? 8 : 4.5}" opacity="${act ? 1 : 0.35}" fill="${COLORS[r.engine_name]}" stroke="#0b101b" stroke-width="2" style="cursor:pointer;"/>`;
       });
       svg.innerHTML = g;
 
@@ -671,6 +701,7 @@
         const r = state.results[parseInt(el.dataset.i, 10)];
         el.onmousemove = e => showTT(e, `<strong>${r.engine_name}</strong><br>${r.workload_name}<br>${fmtSI(r.total_energy_pj)} pJ · ${r.operational_intensity.toFixed(1)} FLOP/B`);
         el.onmouseleave = hideTT;
+        el.onclick = () => focusChip(el.dataset.eng);
       });
     }
 
@@ -706,13 +737,42 @@
       document.getElementById("npu-stat").textContent = `Skipped ${fmtSI(npu.skipped_macs)} MACs (${(sp*100).toFixed(0)}%)`;
 
       const ph = stepNum % 3;
-      document.getElementById("ipu-phase").textContent = ["Compute", "Sync", "Exchange"][ph];
+      const phaseNames = ["Compute", "Sync", "Exchange"];
+      document.getElementById("ipu-phase").textContent = phaseNames[ph];
       [0, 1, 2].forEach(i => {
         const el = document.getElementById(`bsp-${i}`);
-        el.style.borderColor = i === ph ? "var(--ipu)" : "var(--border)";
-        el.style.color = i === ph ? "var(--ipu)" : "var(--muted)";
+        el.classList.toggle("active", i === ph);
+        el.onclick = () => {
+          stepNum = Math.floor(stepNum / 3) * 3 + i;
+          renderAll(false);
+        };
       });
-      document.getElementById("ipu-stat").textContent = `SRAM Exchange: ${fmtSI(ipu.extra_metrics.exchange_reads || 0)}`;
+      let ig = "";
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 6; c++) {
+          if (ph === 0) {
+            const active = ((r + c + stepNum) % 2) === 0;
+            ig += `<div class="cell ${active ? "ipu-c" : "off"}">C</div>`;
+          } else if (ph === 1) {
+            ig += `<div class="cell ipu-s">S</div>`;
+          } else {
+            const active = ((c - r + stepNum) % 2) === 0;
+            ig += `<div class="cell ${active ? "ipu-x" : "off"}">${active ? "X" : "·"}</div>`;
+          }
+        }
+      }
+      document.getElementById("ipu-grid").innerHTML = ig;
+      document.getElementById("ipu-stat").textContent = `SRAM Exchange: ${fmtSI(ipu.extra_metrics.exchange_reads || 0)} · -${ipu.energy_savings_pct_vs_gpu.toFixed(1)}%`;
+    }
+
+    function focusChip(engKey) {
+      document.querySelectorAll("button.tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelector('button.tab[data-view="flow"]').classList.add("active");
+      document.getElementById("view-flow").classList.add("active");
+      document.querySelectorAll(".arch").forEach(a => a.classList.remove("hl"));
+      const card = document.getElementById(`card-${engKey}`);
+      if (card) card.classList.add("hl");
     }
 
     function renderTable() {
