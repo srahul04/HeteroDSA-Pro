@@ -116,6 +116,8 @@
     .cell.on { background: var(--tpu); color: #051320; font-weight: 800; }
     .cell.off { background: #1c273b; color: #526583; }
     .cell.nz { background: var(--npu); color: #042016; font-weight: 800; }
+    .cell.npu-act { background: #34d399; color: #022c22; font-weight: 900; box-shadow: 0 0 0 1px #ecfdf5; }
+    .cell.npu-skip { background: #1e293b; border: 1px dashed var(--gpu); color: var(--gpu); font-weight: 800; }
     .cell.z { background: #121a2a; border: 1px dashed #334155; color: #526583; }
     .cell.ipu-c { background: var(--ipu); color: #140a2e; font-weight: 800; }
     .cell.ipu-s { background: #f59e0b; color: #1f1202; font-weight: 800; }
@@ -278,8 +280,8 @@
         </div>
 
         <div class="arch" id="card-npu" style="border-top:3px solid var(--npu);">
-          <div class="panel-head"><strong style="color:var(--npu);font-size:13px;">NPU · Zero-Skip</strong><span class="pill">Bitmap</span></div>
-          <div id="npu-grid" class="mini-grid" style="grid-template-columns:repeat(8,16px);"></div>
+          <div class="panel-head"><strong style="color:var(--npu);font-size:13px;">NPU · Zero-Skip</strong><span id="npu-row" class="pill">Row 1/4</span></div>
+          <div id="npu-grid" class="mini-grid" style="grid-template-columns:repeat(8,16px);cursor:pointer;" title="Click to step NPU row"></div>
           <div id="npu-stat" style="font-size:11px;font-family:var(--mono);color:var(--muted);"></div>
         </div>
 
@@ -728,13 +730,21 @@
       document.getElementById("tpu-stat").textContent = `VMEM Reuse · -${tpu.energy_savings_pct_vs_gpu.toFixed(1)}%`;
 
       const sp = npu.extra_metrics.sparsity_a || 0;
+      const activeRow = stepNum % 4;
+      document.getElementById("npu-row").textContent = `Row ${activeRow + 1}/4`;
       let n = "";
       for (let i = 0; i < 32; i++) {
+        const row = Math.floor(i / 8);
         const z = (((i * 37 + 13) % 100) / 100) < sp;
-        n += `<div class="cell ${z ? "z" : "nz"}">${z ? "0" : "1"}</div>`;
+        const isRow = row === activeRow;
+        const cls = isRow ? (z ? "npu-skip" : "npu-act") : (z ? "z" : "nz");
+        const txt = isRow ? (z ? "-" : "M") : (z ? "0" : "1");
+        n += `<div class="cell ${cls}">${txt}</div>`;
       }
-      document.getElementById("npu-grid").innerHTML = n;
-      document.getElementById("npu-stat").textContent = `Skipped ${fmtSI(npu.skipped_macs)} MACs (${(sp*100).toFixed(0)}%)`;
+      const nGrid = document.getElementById("npu-grid");
+      nGrid.innerHTML = n;
+      nGrid.onclick = () => { stepNum++; renderAll(false); };
+      document.getElementById("npu-stat").textContent = `Skipped ${fmtSI(npu.skipped_macs)} MACs (${(sp*100).toFixed(0)}%) · -${npu.energy_savings_pct_vs_gpu.toFixed(1)}%`;
 
       const ph = stepNum % 3;
       const phaseNames = ["Compute", "Sync", "Exchange"];
