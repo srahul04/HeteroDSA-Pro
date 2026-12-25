@@ -99,7 +99,7 @@ The interface uses a 3-step guided layout across two views: **Benchmark** and **
 1. **Step 1 - Select Workload (Top-Left Panel):**  
    Click any of the four workload buttons: `CNN_Dense`, `LLM_Attention`, `GNN_Sparse`, or `DLRM_Embedding`.
    - Displays the lowest-energy winning architecture and energy reduction versus the GPU baseline (for example, `NPU (-78.0%)` on sparse GNN).
-   - Updates the **Energy Breakdown** stacked bar chart (MAC compute, SRAM/VMEM, off-chip DRAM) and highlights the workload points on the log-log **Roofline Model**. Hover over any bar or Roofline dot to inspect its exact metrics, or click any chip (`GPU`, `TPU`, `NPU`, `IPU`) to jump directly to its execution visualizer.
+   - Updates the **Energy Breakdown** stacked bar chart (MAC compute, SRAM/VMEM, off-chip DRAM) with a labeled `G pJ` Y-axis and `150 pJ` baseline line, and highlights all four chips on the log-log **Roofline Model**. Hover over any bar or Roofline dot to inspect its exact metrics, or click any chip (`GPU`, `TPU`, `NPU`, `IPU`) to jump directly to its execution visualizer.
 
 2. **Step 2 - Tune Hardware Parameters (Sliders):**  
    Adjust the four hardware sliders: `DRAM Cost` (20-350 pJ), `GNN Sparsity` (0-95%), `HBM Bandwidth` (400-3600 GB/s), and `Peak Compute` (20-400 TFLOP/s). Click `Reset` to restore defaults.
@@ -114,7 +114,7 @@ The interface uses a 3-step guided layout across two views: **Benchmark** and **
    Switch to **Chip Flow & Table** and click `Step Wave` repeatedly (or click any BSP phase button directly) to inspect each architecture:
    - **GPU (Dense SIMT):** L2 cache footprint bar indicating DRAM capacity spills.
    - **TPU (Systolic WS):** Diagonal compute wavefront stepping across stationary weights.
-   - **NPU (Zero-Skip):** Sparsity bitmap where `0` entries bypass both MACs and memory reads.
+   - **NPU (Zero-Skip):** Interactive row-by-row sparsity bitmap (`Row 1/4` to `4/4`) where `M` marks executed MACs and `-` marks skipped zeros.
    - **IPU (BSP SRAM):** Interactive 3x6 tile SRAM grid and clickable Bulk Synchronous Parallel phase buttons (`Compute`, `Sync`, and on-chip `Exchange`).
 
 ---
