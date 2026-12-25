@@ -99,7 +99,7 @@ The interface uses a 3-step guided layout across two views: **Benchmark** and **
 1. **Step 1 - Select Workload (Top-Left Panel):**  
    Click any of the four workload buttons: `CNN_Dense`, `LLM_Attention`, `GNN_Sparse`, or `DLRM_Embedding`.
    - Displays the lowest-energy winning architecture and energy reduction versus the GPU baseline (for example, `NPU (-78.0%)` on sparse GNN).
-   - Updates the **Energy Breakdown** stacked bar chart (MAC compute, SRAM/VMEM, off-chip DRAM) and highlights the workload points on the log-log **Roofline Model**.
+   - Updates the **Energy Breakdown** stacked bar chart (MAC compute, SRAM/VMEM, off-chip DRAM) and highlights the workload points on the log-log **Roofline Model**. Hover over any bar or Roofline dot to inspect its exact metrics, or click any chip (`GPU`, `TPU`, `NPU`, `IPU`) to jump directly to its execution visualizer.
 
 2. **Step 2 - Tune Hardware Parameters (Sliders):**  
    Adjust the four hardware sliders: `DRAM Cost` (20-350 pJ), `GNN Sparsity` (0-95%), `HBM Bandwidth` (400-3600 GB/s), and `Peak Compute` (20-400 TFLOP/s). Click `Reset` to restore defaults.
@@ -111,11 +111,11 @@ The interface uses a 3-step guided layout across two views: **Benchmark** and **
    - The header indicator **Audit: 16/16 PASS** confirms that energy conservation, MAC conservation, compulsory-miss bounds, and Roofline equations hold for all 16 runs.
 
 4. **Chip Flow & Table Tab (Header Button):**  
-   Switch to **Chip Flow & Table** and click `Step Wave` repeatedly to inspect each architecture:
+   Switch to **Chip Flow & Table** and click `Step Wave` repeatedly (or click any BSP phase button directly) to inspect each architecture:
    - **GPU (Dense SIMT):** L2 cache footprint bar indicating DRAM capacity spills.
    - **TPU (Systolic WS):** Diagonal compute wavefront stepping across stationary weights.
    - **NPU (Zero-Skip):** Sparsity bitmap where `0` entries bypass both MACs and memory reads.
-   - **IPU (BSP SRAM):** Bulk Synchronous Parallel phases cycling through `Compute`, `Sync`, and on-chip `Exchange`.
+   - **IPU (BSP SRAM):** Interactive 3x6 tile SRAM grid and clickable Bulk Synchronous Parallel phase buttons (`Compute`, `Sync`, and on-chip `Exchange`).
 
 ---
 

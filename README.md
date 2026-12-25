@@ -57,12 +57,12 @@ python -m unittest discover -s tests -v
 ## Screenshots
 
 ### Benchmark Dashboard
-Pick a workload, move the 4 sliders, and compare energy breakdown and Roofline position side by side.
+Pick a workload, move the 4 sliders, and compare energy breakdown and Roofline position side by side. Hover or click any chip bar or Roofline point (`GPU`, `TPU`, `NPU`, `IPU`) to inspect its execution flow.
 
 ![Benchmark Dashboard](docs/dashboard.png)
 
 ### Chip Flow & Table
-Step through how each chip works (GPU cache, TPU wave, NPU zero-skip bitmap, IPU BSP exchange) and view the 16-run table.
+Step through how each chip works (GPU cache, TPU wave, NPU zero-skip bitmap, and interactive IPU BSP tile grid with clickable `Compute`, `Sync`, and `Exchange` phases) and view the 16-run table.
 
 ![Chip Flow and Table](docs/chip-flow.png)
 
