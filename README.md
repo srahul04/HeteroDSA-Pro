@@ -17,7 +17,7 @@ git clone https://github.com/srahul04/HeteroDSA-Pro.git
 cd HeteroDSA-Pro
 
 # 2. Build and start Web UI
-docker compose up --build
+docker compose up --build --force-recreate
 ```
 *(Or without compose: `docker build -t heterodsa-pro .` then `docker run --rm -p 8000:8000 heterodsa-pro`)*
 
@@ -62,7 +62,7 @@ Pick a workload, move the 4 sliders (with a labeled `G pJ` Y-axis and `150 pJ` b
 ![Benchmark Dashboard](docs/dashboard.png)
 
 ### Chip Flow & Table
-Step through how each chip works (GPU cache, TPU systolic wave, NPU row-by-row zero-skip bitmap, and interactive IPU BSP tile grid with clickable `Compute`, `Sync`, and `Exchange` phases) and view the 16-run table.
+Step through, auto-play, or reset all four chip visualizers (GPU warp/L2 grid, TPU systolic wave, NPU row-by-row zero-skip bitmap, and interactive IPU BSP tile grid with clickable `Compute`, `Sync`, and `Exchange` phases) and click any row in the 16-run table to inspect it. Export results anytime as **CSV** or **PDF**.
 
 ![Chip Flow and Table](docs/chip-flow.png)
 

@@ -35,7 +35,7 @@ cd HeteroDSA-Pro
 2. Build and start the containerized Web UI:
 
 ```powershell
-docker compose up --build
+docker compose up --build --force-recreate
 ```
 
 *Alternative without Compose:*
@@ -107,15 +107,16 @@ The interface uses a 3-step guided layout across two views: **Benchmark** and **
    - Sliding `GNN Sparsity` from `80%` to `0%` and `90%` demonstrates dynamic NPU zero-skipping savings.
 
 3. **Step 3 - Execute and Verify (Top-Right Panel):**  
-   Click `Run GPU Kernels` when running locally with PyTorch CUDA to record live kernel timings (ms). Click `CSV` or `JSON` to export all 16 simulation rows.
+   Click `Run GPU Kernels` when running locally with PyTorch CUDA to record live kernel timings (ms). Click `CSV` to download the data table or `PDF` to generate a clean 1-page result summary report.
    - The header indicator **Audit: 16/16 PASS** confirms that energy conservation, MAC conservation, compulsory-miss bounds, and Roofline equations hold for all 16 runs.
 
 4. **Chip Flow & Table Tab (Header Button):**  
-   Switch to **Chip Flow & Table** and click `Step Wave` repeatedly (or click any BSP phase button directly) to inspect each architecture:
-   - **GPU (Dense SIMT):** L2 cache footprint bar indicating DRAM capacity spills.
-   - **TPU (Systolic WS):** Diagonal compute wavefront stepping across stationary weights.
+   Switch to **Chip Flow & Table** and use `Step Wave`, `Auto Play`, or `Reset` (or click any chip grid or BSP phase button directly) to inspect each architecture:
+   - **GPU (Dense SIMT):** L2 cache footprint bar and 3x6 warp grid (`H` for L2 hits, `R` for DRAM refills).
+   - **TPU (Systolic WS):** Clickable 6x6 diagonal compute wavefront stepping across stationary weights.
    - **NPU (Zero-Skip):** Interactive row-by-row sparsity bitmap (`Row 1/4` to `4/4`) where `M` marks executed MACs and `-` marks skipped zeros.
    - **IPU (BSP SRAM):** Interactive 3x6 tile SRAM grid and clickable Bulk Synchronous Parallel phase buttons (`Compute`, `Sync`, and on-chip `Exchange`).
+   - **16-Run Telemetry Table:** Highlights the active workload and lets you click any row to jump to that workload and chip.
 
 ---
 
