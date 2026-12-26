@@ -268,6 +268,7 @@
         <div class="panel-head">
           <h2>Architecture Execution · <span id="flow-wl" style="color:var(--tpu);"></span></h2>
           <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btn-flow-reset" type="button">Reset</button>
             <button id="btn-auto" type="button">Auto Play</button>
             <button id="btn-step" class="primary" type="button">Step Wave</button>
           </div>
@@ -888,11 +889,27 @@
       document.getElementById("gnn_sp").value = 80;
       document.getElementById("hbm_bw").value = 1500;
       document.getElementById("peak_tf").value = 100;
+      resetFlow();
       runSim(false);
     };
     document.getElementById("btn-run").onclick = () => runSim(true);
     document.getElementById("btn-step").onclick = () => { stepNum++; renderAll(false); };
     let autoTimer = null;
+    function resetFlow() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        const b = document.getElementById("btn-auto");
+        b.textContent = "Auto Play";
+        b.classList.remove("primary");
+      }
+      stepNum = 0;
+      document.querySelectorAll(".arch").forEach(a => a.classList.remove("hl"));
+    }
+    document.getElementById("btn-flow-reset").onclick = () => {
+      resetFlow();
+      renderAll(false);
+    };
     document.getElementById("btn-auto").onclick = () => {
       const b = document.getElementById("btn-auto");
       if (autoTimer) {
