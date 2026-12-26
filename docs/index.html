@@ -201,7 +201,7 @@
         <div class="phase-btns">
           <button id="btn-run" class="primary" type="button" style="padding:5px 11px;font-size:11.5px;">Run GPU Kernels</button>
           <button id="btn-csv" type="button" style="padding:5px 10px;font-size:11.5px;">CSV</button>
-          <button id="btn-json" type="button" style="padding:5px 10px;font-size:11.5px;">JSON</button>
+          <button id="btn-pdf" type="button" style="padding:5px 10px;font-size:11.5px;">PDF</button>
         </div>
       </div>
     </section>
@@ -929,7 +929,59 @@
       a.href = URL.createObjectURL(new Blob([content], { type: mime }));
       a.download = name; a.click();
     };
-    document.getElementById("btn-json").onclick = () => state && dl("heterodsa_results.json", JSON.stringify(state, null, 2), "application/json");
+    document.getElementById("btn-pdf").onclick = () => {
+      if (!state) return;
+      const cfg = state.config;
+      const win = window.open("", "_blank", "width=900,height=700");
+      if (!win) { window.print(); return; }
+      const wRows = state.winners.map((w, i) => `
+        <tr>
+          <td><strong>${SHORT[i]}</strong></td>
+          <td>${w.winner_engine}</td>
+          <td class="n">${fmtSI(w.winner_energy_pj)} pJ</td>
+          <td class="n">-${w.savings_pct_vs_gpu.toFixed(1)}%</td>
+          <td class="n">${w.operational_intensity.toFixed(1)}</td>
+          <td>${w.bottleneck}</td>
+          <td>${KEYWORDS[i]}</td>
+        </tr>`).join("");
+      const allRows = state.results.map(r => `
+        <tr>
+          <td>${r.workload_name.split(" ")[0]}</td>
+          <td>${r.engine_name}</td>
+          <td class="n">${fmtSI(r.executed_macs)}</td>
+          <td class="n">${fmtSI(r.dram_reads + r.dram_writes)}</td>
+          <td class="n">${fmtSI(r.total_energy_pj)} pJ</td>
+          <td class="n">${r.operational_intensity.toFixed(2)}</td>
+          <td>${r.bottleneck}</td>
+        </tr>`).join("");
+      win.document.write(`<!DOCTYPE html><html><head><title>HeteroDSA-Pro Result Report</title>
+        <style>
+          body{font-family:Arial,sans-serif;color:#111;margin:28px;font-size:12px;line-height:1.4;}
+          h1{font-size:18px;margin:0 0 4px;} .sub{color:#444;font-size:11px;margin-bottom:14px;}
+          .box{border:1px solid #ccc;padding:8px 12px;margin-bottom:14px;background:#f8fafc;font-size:11.5px;}
+          h2{font-size:13px;margin:14px 0 6px;border-bottom:1px solid #333;padding-bottom:3px;}
+          table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px;}
+          th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;}
+          th{background:#f1f5f9;font-weight:700;} td.n{text-align:right;font-family:Consolas,monospace;}
+          .foot{margin-top:10px;font-size:10.5px;color:#555;}
+        </style></head><body>
+        <h1>HeteroDSA-Pro - Result Summary</h1>
+        <div class="sub">H&amp;P Ch. 7 Hardware Profiler | Device: ${state.device.label} | Audit: ${state.audit.passed_count}/${state.audit.total_checked} PASS</div>
+        <div class="box">
+          <strong>Config:</strong> DRAM = ${cfg.DRAM_READ_PJ} pJ | MAC = ${cfg.MAC_PJ} pJ | Energy Gap = ${cfg.ENERGY_GAP_RATIO.toFixed(0)}:1 |
+          HBM BW = ${cfg.HBM_BANDWIDTH_GBPS} GB/s | Peak = ${(cfg.PEAK_THROUGHPUT_GFLOPS/1000).toFixed(0)} TFLOP/s |
+          Ridge = ${cfg.HBM_RIDGE_POINT.toFixed(1)} FLOPs/B
+        </div>
+        <h2>Best Chip per Workload (Lowest Energy vs. GPU Baseline)</h2>
+        <table><thead><tr><th>Workload</th><th>Winner</th><th>Energy</th><th>Saved</th><th>OI (FLOP/B)</th><th>Regime</th><th>Reason</th></tr></thead><tbody>${wRows}</tbody></table>
+        <h2>All 16 Simulation Runs</h2>
+        <table><thead><tr><th>Workload</th><th>Chip</th><th>Exec MACs</th><th>DRAM R+W</th><th>Total Energy</th><th>OI</th><th>Regime</th></tr></thead><tbody>${allRows}</tbody></table>
+        <div class="foot">Takeaway: Off-chip DRAM reads cost ${cfg.ENERGY_GAP_RATIO.toFixed(0)}x more energy than MAC compute. Specialized chips win by reusing data on-chip (TPU/IPU) or skipping zeros (NPU).</div>
+      </body></html>`);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 200);
+    };
     document.getElementById("btn-csv").onclick = () => {
       if (!state) return;
       const cols = ["workload_name","engine_name","executed_macs","dram_reads","dram_writes","total_energy_pj","operational_intensity","bottleneck","execution_time_ms","architectural_verdict"];
