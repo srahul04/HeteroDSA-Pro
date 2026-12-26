@@ -115,6 +115,8 @@
     }
     .cell.on { background: var(--tpu); color: #051320; font-weight: 800; }
     .cell.off { background: #1c273b; color: #526583; }
+    .cell.gpu-h { background: rgba(52,211,153,0.22); color: var(--green); border: 1px solid rgba(52,211,153,0.45); font-weight: 800; }
+    .cell.gpu-r { background: rgba(248,113,113,0.25); color: var(--red); border: 1px solid rgba(248,113,113,0.55); font-weight: 800; }
     .cell.nz { background: var(--npu); color: #042016; font-weight: 800; }
     .cell.npu-act { background: #34d399; color: #022c22; font-weight: 900; box-shadow: 0 0 0 1px #ecfdf5; }
     .cell.npu-skip { background: #1e293b; border: 1px dashed var(--gpu); color: var(--gpu); font-weight: 800; }
@@ -128,6 +130,9 @@
     }
     .bsp-btn.active { border-color: var(--ipu); background: rgba(167,139,250,0.22); color: #e9d5ff; }
     .arch.hl { box-shadow: 0 0 0 2px var(--tpu); }
+    tr.wl-active td { background: rgba(56,189,248,0.10); }
+    tr.trow { cursor: pointer; }
+    tr.trow:hover td { background: rgba(56,189,248,0.16); }
     .bar-track { height: 9px; background: #0a0f1a; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
 
@@ -262,20 +267,24 @@
       <div class="panel" style="padding:10px 14px;">
         <div class="panel-head">
           <h2>Architecture Execution · <span id="flow-wl" style="color:var(--tpu);"></span></h2>
-          <button id="btn-step" class="primary" type="button">Step Wave</button>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btn-auto" type="button">Auto Play</button>
+            <button id="btn-step" class="primary" type="button">Step Wave</button>
+          </div>
         </div>
       </div>
 
       <div class="arch-grid">
         <div class="arch" id="card-gpu" style="border-top:3px solid var(--gpu);">
-          <div class="panel-head"><strong style="color:var(--gpu);font-size:13px;">GPU · Dense SIMT</strong><span class="pill">L2 24 MiB</span></div>
+          <div class="panel-head"><strong style="color:var(--gpu);font-size:13px;">GPU · Dense SIMT</strong><span id="gpu-warp" class="pill">Warp 1/4</span></div>
           <div class="bar-track"><div id="gpu-bar" class="bar-fill"></div></div>
+          <div id="gpu-grid" class="mini-grid" style="grid-template-columns:repeat(6,16px);cursor:pointer;" title="Click to step GPU warp"></div>
           <div id="gpu-stat" style="font-size:11px;font-family:var(--mono);color:var(--muted);"></div>
         </div>
 
         <div class="arch" id="card-tpu" style="border-top:3px solid var(--tpu);">
           <div class="panel-head"><strong style="color:var(--tpu);font-size:13px;">TPU · Systolic WS</strong><span id="tpu-wave" class="pill">Wave 0</span></div>
-          <div id="tpu-grid" class="mini-grid" style="grid-template-columns:repeat(6,16px);"></div>
+          <div id="tpu-grid" class="mini-grid" style="grid-template-columns:repeat(6,16px);cursor:pointer;" title="Click to step TPU wave"></div>
           <div id="tpu-stat" style="font-size:11px;font-family:var(--mono);color:var(--muted);"></div>
         </div>
 
@@ -730,8 +739,25 @@
       if (!gpu) return;
 
       const ratio = gpu.extra_metrics.cache_ratio || 1;
+      const activeWarp = stepNum % 4;
+      document.getElementById("gpu-warp").textContent = `Warp ${activeWarp + 1}/4`;
       document.getElementById("gpu-bar").style.width = `${Math.min(100, ratio * 20)}%`;
       document.getElementById("gpu-bar").style.background = ratio > 1 ? "var(--red)" : "var(--green)";
+      const isGather = state.workloads[selIdx].operation_type === "embedding_gather";
+      const missRate = isGather ? 0.92 : (ratio > 1 ? Math.min(0.85, 0.25 + (ratio - 1) * 0.12) : 0.08);
+      let gg = "";
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 6; c++) {
+          const idx = r * 6 + c;
+          const isMiss = (((idx * 29 + stepNum * 7 + selIdx * 11) % 100) / 100) < missRate;
+          const isWarp = (r === activeWarp % 3);
+          const cls = isWarp ? (isMiss ? "gpu-r" : "gpu-h") : "off";
+          gg += `<div class="cell ${cls}">${isWarp ? (isMiss ? "R" : "H") : "·"}</div>`;
+        }
+      }
+      const gGrid = document.getElementById("gpu-grid");
+      gGrid.innerHTML = gg;
+      gGrid.onclick = () => { stepNum++; renderAll(false); };
       document.getElementById("gpu-stat").textContent = `Footprint ${ratio.toFixed(1)}x L2 · ${gpu.dram_energy_share_pct.toFixed(0)}% DRAM`;
 
       document.getElementById("tpu-wave").textContent = `Wave ${stepNum % 11}`;
@@ -740,8 +766,10 @@
         const on = (r + c) === (stepNum % 11);
         s += `<div class="cell ${on ? "on" : "off"}">${on ? "M" : "W"}</div>`;
       }
-      document.getElementById("tpu-grid").innerHTML = s;
-      document.getElementById("tpu-stat").textContent = `VMEM Reuse · -${tpu.energy_savings_pct_vs_gpu.toFixed(1)}%`;
+      const tGrid = document.getElementById("tpu-grid");
+      tGrid.innerHTML = s;
+      tGrid.onclick = () => { stepNum++; renderAll(false); };
+      document.getElementById("tpu-stat").textContent = `VMEM Reuse · ${tpu.energy_savings_pct_vs_gpu >= 0 ? "-" + tpu.energy_savings_pct_vs_gpu.toFixed(1) + "%" : "+" + Math.abs(tpu.energy_savings_pct_vs_gpu).toFixed(1) + "%"}`;
 
       const sp = npu.extra_metrics.sparsity_a || 0;
       const activeRow = stepNum % 4;
@@ -767,7 +795,8 @@
         const el = document.getElementById(`bsp-${i}`);
         el.classList.toggle("active", i === ph);
         el.onclick = () => {
-          stepNum = Math.floor(stepNum / 3) * 3 + i;
+          if (ph === i) stepNum += 3;
+          else stepNum = Math.floor(stepNum / 3) * 3 + i;
           renderAll(false);
         };
       });
@@ -775,17 +804,20 @@
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 6; c++) {
           if (ph === 0) {
-            const active = ((r + c + stepNum) % 2) === 0;
+            const active = ((r + c + Math.floor(stepNum / 3) + selIdx) % 2) === 0;
             ig += `<div class="cell ${active ? "ipu-c" : "off"}">C</div>`;
           } else if (ph === 1) {
             ig += `<div class="cell ipu-s">S</div>`;
           } else {
-            const active = ((c - r + stepNum) % 2) === 0;
+            const active = ((c - r + Math.floor(stepNum / 3) + selIdx) % 2) === 0;
             ig += `<div class="cell ${active ? "ipu-x" : "off"}">${active ? "X" : "·"}</div>`;
           }
         }
       }
-      document.getElementById("ipu-grid").innerHTML = ig;
+      const iGrid = document.getElementById("ipu-grid");
+      iGrid.innerHTML = ig;
+      iGrid.style.cursor = "pointer";
+      iGrid.onclick = () => { stepNum++; renderAll(false); };
       document.getElementById("ipu-stat").textContent = `SRAM Exchange: ${fmtSI(ipu.extra_metrics.exchange_reads || 0)} · -${ipu.energy_savings_pct_vs_gpu.toFixed(1)}%`;
     }
 
@@ -800,12 +832,17 @@
     }
 
     function renderTable() {
+      const selWL = state.workloads[selIdx].name;
       document.getElementById("results-table").innerHTML = `
         <table>
           <thead><tr><th>Task</th><th>Engine</th><th class="num">Exec MACs</th><th class="num">DRAM R+W</th><th class="num">Energy</th><th class="num">OI</th><th>Regime</th><th class="num">CUDA (ms)</th><th>Verdict</th></tr></thead>
-          <tbody>${state.results.map(r => `
-            <tr>
-              <td>${r.workload_name.split(" ")[0]}</td>
+          <tbody>${state.results.map(r => {
+            const isSel = r.workload_name === selWL;
+            const wlIdx = state.workloads.findIndex(w => w.name === r.workload_name);
+            const engKey = r.engine_name.split(" ")[0].toLowerCase();
+            return `
+            <tr class="trow ${isSel ? "wl-active" : ""}" data-wl="${wlIdx}" data-eng="${engKey}">
+              <td><strong>${r.workload_name.split(" ")[0]}</strong></td>
               <td><i class="dot" style="background:${COLORS[r.engine_name]}"></i>${r.engine_name}</td>
               <td class="num">${fmtSI(r.executed_macs)}</td>
               <td class="num">${fmtSI(r.dram_reads + r.dram_writes)}</td>
@@ -814,9 +851,17 @@
               <td>${r.bottleneck}</td>
               <td class="num">${r.execution_time_ms.toFixed(2)}</td>
               <td>${r.architectural_verdict}</td>
-            </tr>`).join("")}
+            </tr>`;
+          }).join("")}
           </tbody>
         </table>`;
+      document.querySelectorAll("#results-table .trow").forEach(row => {
+        row.onclick = () => {
+          selIdx = parseInt(row.dataset.wl, 10);
+          renderAll(false);
+          focusChip(row.dataset.eng);
+        };
+      });
     }
 
     document.querySelectorAll("button.tab").forEach(btn => {
@@ -847,6 +892,20 @@
     };
     document.getElementById("btn-run").onclick = () => runSim(true);
     document.getElementById("btn-step").onclick = () => { stepNum++; renderAll(false); };
+    let autoTimer = null;
+    document.getElementById("btn-auto").onclick = () => {
+      const b = document.getElementById("btn-auto");
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        b.textContent = "Auto Play";
+        b.classList.remove("primary");
+      } else {
+        b.textContent = "Pause";
+        b.classList.add("primary");
+        autoTimer = setInterval(() => { stepNum++; renderAll(false); }, 650);
+      }
+    };
 
     const dl = (name, content, mime) => {
       const a = document.createElement("a");
