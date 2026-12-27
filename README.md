@@ -1,5 +1,5 @@
 # HeteroDSA-Pro
-: A simple Computer Architecture project based on Hennessy & Patterson (6th ed., Chapter 7).
+A simple Computer Architecture project based on Hennessy & Patterson (6th ed., Chapter 7).
 
 It compares four AI chip architectures (**GPU, TPU, NPU, and IPU**) on four workloads (**CNN, LLM Attention, Sparse GNN, and DLRM Embedding**). Doing one math operation takes `1 pJ`, while reading one number from DRAM takes `150 pJ`. This project shows how different chip designs cut that memory energy cost, checks all math with 16 automated rules, and gives you a live web UI to explore it.
 
