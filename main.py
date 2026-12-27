@@ -171,6 +171,7 @@ def print_audit_report(audit: Dict[str, Any]) -> None:
 
 
 def main() -> None:
+    # Parse CLI flags for audit report, JSON export, analytical-only mode, or sparsity sweep
     parser = argparse.ArgumentParser(description="HeteroDSA-Pro Hardware Architecture Profiler")
     parser.add_argument("--audit", action="store_true", help="Print formal mathematical audit report")
     parser.add_argument("--json", action="store_true", help="Output JSON instead of Markdown tables")
@@ -178,17 +179,20 @@ def main() -> None:
     parser.add_argument("--sparsity", type=float, default=0.80, help="GNN adjacency sparsity [0.0, 0.99]")
     args = parser.parse_args()
 
+    # Instantiate workloads, all 4 DSA engines, and the Roofline/Audit profiler
     device = select_device()
     workloads = build_all_workloads(device, gnn_sparsity=args.sparsity)
     engines = build_all_engines(device, config=DEFAULT_CONFIG)
     profiler = RooflineProfiler(DEFAULT_CONFIG)
 
+    # Execute the full 4x4 (workload x engine) evaluation matrix
     all_results: List[ProfileResult] = []
     for workload in workloads:
         for engine in engines:
             telemetry = engine.execute(workload, run_real_kernel=not args.no_kernel)
             all_results.append(profiler.profile(telemetry))
 
+    # Annotate GPU-relative energy savings and run formal conservation-law checks
     profiler.annotate_verdicts(all_results)
     audit = profiler.audit_invariants(all_results)
 

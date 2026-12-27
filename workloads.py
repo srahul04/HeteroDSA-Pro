@@ -153,10 +153,12 @@ def CNN_Dense_Workload(device: Any = None, batch: int = 16) -> WorkloadSpec:
         weights = rng.standard_normal((c_out, c_in, k_h, k_w), dtype=np.float32)
         backend = "numpy"
 
+    # Compute total 2D convolution MACs: batch * out_channels * H_out * W_out * in_channels * K_h * K_w
     nominal_macs = batch * c_out * h_out * w_out * c_in * k_h * k_w
     input_elems = int(activations.numel() if backend == "torch" else activations.size)
     weight_elems = int(weights.numel() if backend == "torch" else weights.size)
     output_elems = batch * c_out * h_out * w_out
+    # Each filter weight is reused across every batch item and spatial output pixel
     reuse_factor = float(batch * h_out * w_out)
     sparsity_a = _measure_sparsity(activations)
     sparsity_b = _measure_sparsity(weights)
@@ -208,10 +210,12 @@ def LLM_Attention_Workload(device: Any = None, seq_len: int = 512) -> WorkloadSp
         key_t = np.swapaxes(key, -2, -1)
         backend = "numpy"
 
+    # Batched Q @ K^T across all attention heads: B * H * S * S * D
     nominal_macs = batch * heads * seq_len * seq_len * head_dim
     input_elems = int(query.numel() if backend == "torch" else query.size)
     weight_elems = int(key.numel() if backend == "torch" else key.size)
     output_elems = batch * heads * seq_len * seq_len
+    # Each key vector is reused across seq_len query tokens
     reuse_factor = float(seq_len)
     sparsity_a = _measure_sparsity(query)
     sparsity_b = _measure_sparsity(key)
@@ -250,6 +254,7 @@ def GNN_Sparse_Workload(device: Any = None, sparsity: float = 0.80) -> WorkloadS
     num_nodes, feat_dim = 2048, 512
     sparsity = float(min(0.99, max(0.0, sparsity)))
 
+    # Apply binary mask to enforce exact structural sparsity in adjacency matrix A
     if _use_torch(device):
         torch.manual_seed(44)
         dense_adj = torch.randn(num_nodes, num_nodes, device=device, dtype=torch.float32)

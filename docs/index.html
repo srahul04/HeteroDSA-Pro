@@ -351,6 +351,7 @@
       document.getElementById("p2-sub").textContent = `DRAM ${dram} pJ · Sparsity ${sp}% · BW ${bw} GB/s · Peak ${pk} TF`;
     }
 
+    // Send slider parameters to FastAPI /api/simulate and re-render all views
     
     // Client-side H&P Ch. 7 simulator for static GitHub Pages hosting (matches server.py exactly)
     function simulateLocal(req) {
@@ -625,6 +626,7 @@
 
     const DEFAULT_GPU_E = [8.162e9, 13.228e9, 4.703e9, 2.394e9];
 
+    // Draw stacked MAC / SRAM / DRAM energy bars with fixed GPU baseline reference line
     function renderEnergyBars(group) {
       const actualMax = Math.max(...group.map(r => r.total_energy_pj), 1);
       const baseGpuE = DEFAULT_GPU_E[selIdx] || actualMax;
@@ -670,6 +672,7 @@
       });
     }
 
+    // Draw log-log Roofline ceiling (HBM slope + Peak Compute) and clickable chip points
     function renderRoofline(selWL) {
       const cfg = state.config;
       const svg = document.getElementById("roofline-svg");
@@ -731,6 +734,7 @@
       });
     }
 
+    // Update all 4 interactive architecture visualizers (GPU warp, TPU wave, NPU bitmap, IPU BSP)
     function renderFlow(g) {
       document.getElementById("flow-wl").textContent = SHORT[selIdx];
       const gpu = g.find(r => r.engine_name.startsWith("GPU"));
@@ -832,6 +836,7 @@
       if (card) card.classList.add("hl");
     }
 
+    // Render 16-row telemetry table; clicking any row switches workload and highlights that chip
     function renderTable() {
       const selWL = state.workloads[selIdx].name;
       document.getElementById("results-table").innerHTML = `
@@ -929,6 +934,7 @@
       a.href = URL.createObjectURL(new Blob([content], { type: mime }));
       a.download = name; a.click();
     };
+    // Generate clean 1-page printable Result Summary report (Save as PDF)
     document.getElementById("btn-pdf").onclick = () => {
       if (!state) return;
       const cfg = state.config;

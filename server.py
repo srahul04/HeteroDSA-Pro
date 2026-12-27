@@ -116,6 +116,7 @@ def defaults() -> Dict[str, Any]:
 
 @app.post("/api/simulate")
 def simulate(req: SimulationRequest) -> JSONResponse:
+    # Build custom HardwareConfig from UI slider values
     cfg = HardwareConfig(
         MAC_PJ=req.mac_pj,
         SRAM_READ_PJ=req.sram_read_pj,
@@ -135,6 +136,7 @@ def simulate(req: SimulationRequest) -> JSONResponse:
     engines = build_all_engines(_DEVICE, config=cfg)
     profiler = RooflineProfiler(cfg)
 
+    # Run all 4 workloads across all 4 engines and collect Roofline + Audit metrics
     all_results: List[ProfileResult] = []
     workload_meta: List[Dict[str, Any]] = []
     for wl in workloads:
@@ -170,6 +172,7 @@ def simulate(req: SimulationRequest) -> JSONResponse:
     for r in all_results:
         grouped[r.workload_name].append(r)
 
+    # Identify the lowest-energy winning architecture per workload
     winners = []
     for wl_name, group in grouped.items():
         winner = min(group, key=lambda x: x.total_energy_pj)
